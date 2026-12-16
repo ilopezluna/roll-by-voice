@@ -1,6 +1,6 @@
 # Roll by Voice
 
-An AI-powered, local-first, zero-cost voice-driven audio RPG built in Rust.
+An AI-powered, local-first, zero-cost voice-driven audio RPG built in Rust. Play both bundled stories in English or Spanish.
 
 ## Current Status
 **Playable Scenes (`Relay Nine` / `Repetidor Nueve` & `The Last Broadcast` / `La última emisión`):** Local-first, zero-cost bilingual (English & Spanish) voice-driven audio RPG powered by `whisper.cpp` (STT), `mlx-audio` with Qwen3-TTS (expressive narrator + character voices), and a deterministic/LLM-assisted turn engine.
@@ -9,24 +9,24 @@ An AI-powered, local-first, zero-cost voice-driven audio RPG built in Rust.
 - **Scene data (`scenes/en/relay-nine.json`, `scenes/es/repetidor-nueve.json`, `scenes/en/last-broadcast.json`, `scenes/es/ultima-emision.json`):** All story dialogue, authored facts/topics, choices, endings, redirects, and voice style instructions live in data files so additional stories or languages can be added without Rust code changes (`AUDIO_RPG_SCENE`).
 - **Turn engine (`src/scene.rs`, `src/game.rs`):** Deterministic intent/paraphrase matcher with Spanish accent normalization, in-world off-topic redirects, and two scripted endings (`POST /api/game/start`, `POST /api/game/turn`).
 - **Server & UI (`src/lib.rs`, `static/index.html`):** Rust (`axum`) serving a local push-to-talk web client on `http://127.0.0.1:3000` that records 16 kHz mono WAV in-browser and plays narrator + character segments sequentially.
-- **STT (`POST /api/transcribe`):** Local `whisper-cli` (`whisper.cpp`) in Spanish (`-l es`, recommended `ggml-large-v3-turbo-q5_0.bin`).
+- **STT (`POST /api/transcribe`):** Local `whisper-cli` (`whisper.cpp`) transcribes in the selected language (`-l en` or `-l es`).
 - **TTS (`POST /api/speak`):** Local `mlx-audio` with Qwen3-TTS, returning `audio/wav`.
 
 ## Quickstart (macOS)
 
-1. Install dependencies and download default Spanish models:
+1. Install dependencies and download the default multilingual Whisper model:
    ```sh
    chmod +x scripts/setup-macos.sh
    ./scripts/setup-macos.sh
    ```
-2. Start the local `mlx-audio` server and generate the reference voices as described below.
+2. Start the local `mlx-audio` server and generate the reference voices for both languages as described under **Locked Expressive Voices** below.
 3. Run the game server:
    ```sh
    cargo run
    ```
 4. Open `http://127.0.0.1:3000` in Safari or Chrome.
    - Verify all items under **Local Runtime Health** show `OK`.
-   - Hold **Hold to Talk** (or Spacebar), speak in Spanish, and release to verify `whisper.cpp` transcription and latency.
+   - Choose a story and select **English** or **Español**, then start the scene. Hold the push-to-talk button (or Spacebar), speak in the selected language, and release to check transcription.
 
 ### Local LLM Turn Interpreter (Enabled by Default)
 By default (`LLM_ENABLED=true`), `audio-rpg` connects to a local OpenAI-compatible LLM (`http://127.0.0.1:11434/v1`, model `gemma3:4b` via Ollama) to drive natural conversation with either the **Narrator** or the active **Character** (e.g. Maren) while keeping the authored scene facts and endings strictly enforced in Rust. If no local LLM is running, it automatically falls back to deterministic keyword matching.
@@ -38,14 +38,7 @@ Start the local LLM with:
 You can also point `LLM_BASE_URL` and `LLM_MODEL` to any other local OpenAI-compatible server (e.g. `mlx_lm.server` or `llama-server`), or set `LLM_ENABLED=0` to force keyword fallback.
 
 ### Bilingual Scenes (English & Spanish)
-The web UI includes a **Language** selector (`English` / `Español`) next to **Start / Restart Scene**:
-- **English (`en`):** `scenes/en/relay-nine.json`
-- **Spanish (`es`):** `scenes/es/repetidor-nueve.json`
-
-Switching the language updates the active scene, `whisper.cpp` transcription (`-l`), LLM prompt language, and `Qwen3-TTS` synthesis language. Each language uses its own locked reference voices (`voices/narrator.wav` + `voices/maren.wav` for English; `voices/es/narrator.wav` + `voices/es/maren.wav` for Spanish) so Spanish does not inherit an English accent:
-```sh
-./scripts/generate-reference-voices.sh es
-```
+Select **English** (`en`) or **Español** (`es`) for either bundled story. Your selection sets the story dialogue, the main game controls, `whisper.cpp` transcription, the LLM prompt language (if enabled), and `Qwen3-TTS` speech. Each language uses its own reference voices.
 
 ### Talking to the Narrator vs. Characters
 - When only the **Narrator** has spoken in a scene, the player only talks to the Narrator (asking about the surroundings, gear, or options).
@@ -53,7 +46,7 @@ Switching the language updates the active scene, `whisper.cpp` transcription (`-
   - Click **Narrator** or **Maren**, or use keyboard shortcuts **`1`** (Narrator) / **`2`** (Maren), then hold **`Space`** to talk.
 
 ### Locked Expressive Voices (Qwen3-TTS Base + Reference Cloning via `mlx-audio`)
-To prevent voice drift between turns, `audio-rpg` defaults to `mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit` with fixed reference voice samples (`voices/narrator.wav` and `voices/maren.wav`):
+To prevent voice drift between turns, Roll by Voice defaults to `mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit` with reference voice samples for the narrator and characters in each language.
 
 1. Start the local `mlx-audio` server in one terminal:
    ```sh
@@ -61,14 +54,14 @@ To prevent voice drift between turns, `audio-rpg` defaults to `mlx-community/Qwe
    ```
 2. Generate (and audition) the locked reference voices once using `VoiceDesign`:
    ```sh
-   ./scripts/generate-reference-voices.sh
+   ./scripts/generate-reference-voices.sh all
    ```
-   You can re-roll either character independently (`./scripts/generate-reference-voices.sh narrator` or `./scripts/generate-reference-voices.sh maren`) until you love both voices.
+   Use `en` or `es` instead of `all` to set up just one language. To regenerate a specific voice, use `FORCE=1 ./scripts/generate-reference-voices.sh en narrator`, replacing the language and voice as needed.
 3. Run the game server:
    ```sh
-   WHISPER_MODEL=models/whisper/ggml-large-v3-turbo-q5_0.bin cargo run
+   cargo run
    ```
-   Every turn now clones from those exact WAV references so the narrator and Maren keep a consistent voice across the entire scene.
+   To use a different multilingual Whisper model, download it first and set `WHISPER_MODEL` to its local path. Each turn reuses the matching reference samples to keep narrator and character voices consistent.
 
 ## Configuration (Environment Variables)
 All paths and defaults can be overridden via environment variables:
@@ -76,7 +69,7 @@ All paths and defaults can be overridden via environment variables:
 | Variable | Default | Description |
 | :--- | :--- | :--- |
 | `AUDIO_RPG_BIND` | `127.0.0.1:3000` | Local HTTP bind address |
-| `AUDIO_RPG_LANG` | `es` | Language code passed to `whisper-cli` |
+| `AUDIO_RPG_LANG` | `en` | Default language when no language is selected or supplied |
 | `WHISPER_BIN` | `whisper-cli` | Path or binary name for `whisper.cpp` CLI |
 | `WHISPER_MODEL` | `models/whisper/ggml-small.bin` | Path to GGML Whisper model |
 | `MLX_TTS_URL` | `http://127.0.0.1:8000` | Base URL for the local `mlx-audio` server |

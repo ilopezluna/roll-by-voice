@@ -1,0 +1,272 @@
+{
+  "id": "last-broadcast",
+  "language": "es",
+  "title": "La última emisión",
+  "voices": {
+    "narrator": {
+      "mlx_voice": "Ryan",
+      "mlx_instruct": "Voz serena, íntima y nocturna de narrador.",
+      "mlx_ref_audio": "voices/es/narrator.wav",
+      "mlx_ref_text": "La vieja compuerta permanece en silencio frente al viento, con su baliza ámbar parpadeando entre la ceniza ocre."
+    },
+    "characters": [
+      {
+        "id": "technician",
+        "name": "Clara",
+        "mlx_voice": "Vivian",
+        "mlx_instruct": "Voz tensa, contenida y cauta de técnica de sonido veterana tras el cristal del estudio.",
+        "mlx_ref_audio": "voices/es/last-broadcast/technician.wav",
+        "mlx_ref_text": "Nos quedan diez minutos en antena. Deja el archivo en paz y lee la despedida de una vez."
+      },
+      {
+        "id": "caller",
+        "name": "Marta",
+        "mlx_voice": "Serena",
+        "mlx_instruct": "Voz urgente, emotiva y contenida al otro lado de una llamada nocturna.",
+        "mlx_ref_audio": "voices/es/last-broadcast/caller.wav",
+        "mlx_ref_text": "Por favor, no cuelgues. Esta noche es la última oportunidad de encontrar esa cinta."
+      }
+    ]
+  },
+  "intro": [
+    {
+      "speaker": "narrator",
+      "text": "Faltan diez minutos para la medianoche y el piloto rojo de En el Aire zumba sobre tu mesa en la última noche de Radio Pueblo 94.2. Tras el cristal, la técnica de sonido Clara mira el reloj mientras parpadea la línea uno. Clara pulsa el intercomunicador:"
+    },
+    {
+      "speaker": "character",
+      "character_id": "technician",
+      "text": "No la cojas. Es la tercera vez que llama esta noche y en nueve minutos apagamos el transmisor."
+    },
+    {
+      "speaker": "narrator",
+      "text": "Aun así, pasas la línea uno a tus auriculares. Al otro lado tiembla la voz de una mujer:"
+    },
+    {
+      "speaker": "character",
+      "character_id": "caller",
+      "text": "Gracias a Dios que contestas. Hace veinte años alguien dejó una cinta de carrete en vuestro archivo. Por favor, búscala antes de cerrar para siempre."
+    }
+  ],
+  "topics": [
+    {
+      "id": "booth",
+      "keywords": [
+        "cabina",
+        "estudio",
+        "mesa",
+        "reloj",
+        "hora",
+        "consola",
+        "micro",
+        "microfono",
+        "auriculares",
+        "mirar",
+        "alrededor"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Cajas de cartón rodean la cabina. En la mesa tienes el fader de antena, el botón de la línea telefónica y un viejo magnetofón conectado a los auriculares de preescucha. Detrás queda la puerta del archivo de cintas, y el reloj marca las 23:52."
+        }
+      ]
+    },
+    {
+      "id": "archive_tape",
+      "keywords": [
+        "archivo",
+        "cinta",
+        "carrete",
+        "buscar",
+        "encontrar",
+        "estanteria",
+        "etiqueta",
+        "caja"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Entras en el archivo y revisas las baldas polvorientas de hace veinte años. Escondido tras unas bobinas vírgenes encuentras un carrete sin etiqueta con una sola fecha rayada en el plástico: 14 de octubre de 2006. Al otro lado del cristal, Clara se queda helada al verlo en tu mano."
+        },
+        {
+          "speaker": "character",
+          "character_id": "technician",
+          "text": "Devuélvela a su sitio. No sabes lo que tienes ahí, y te pido por favor que no pongas esa cinta en antena."
+        }
+      ]
+    },
+    {
+      "id": "listen_headphones",
+      "keywords": [
+        "escuchar",
+        "reproducir",
+        "poner",
+        "preescucha",
+        "auriculares",
+        "que hay",
+        "grabacion",
+        "oir"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Cargas la cinta de 2006 en el magnetofón con el fader bajado y la escuchas por los auriculares. La voz angustiada de un hombre avisa de que la compuerta del pantano se abrió a propósito; después, la voz del alcalde ordena cortar la emisión antes de que la grabación se detenga."
+        }
+      ]
+    },
+    {
+      "id": "technician_secret",
+      "keywords": [
+        "clara",
+        "tecnica",
+        "por que",
+        "reconoces",
+        "silencio",
+        "miedo",
+        "esconder",
+        "escondiste",
+        "2006",
+        "veinte anos"
+      ],
+      "segments": [
+        {
+          "speaker": "character",
+          "character_id": "technician",
+          "text": "Yo estaba en los controles aquella noche. Me dijeron que el pueblo se destrozaría si esa llamada salía al aire, así que escondí el carrete en el archivo. Si la emites ahora, echarás por tierra veinte años de paz."
+        }
+      ]
+    },
+    {
+      "id": "caller_story",
+      "keywords": [
+        "marta",
+        "oyente",
+        "quien eres",
+        "tu nombre",
+        "por que",
+        "padre",
+        "version",
+        "motivo",
+        "verdad",
+        "veinte anos"
+      ],
+      "segments": [
+        {
+          "speaker": "character",
+          "character_id": "caller",
+          "text": "Me llamo Marta. Mi padre era el vigilante del pantano al que culparon de aquella riada hasta el día en que murió. Nunca tuve pruebas, solo rumores, hasta hoy que mañana vacían el archivo."
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "id": "air_tape",
+      "ending_id": "truth_on_air",
+      "keywords": [
+        "emitir la cinta",
+        "poner la cinta en antena",
+        "poner la cinta en directo",
+        "reproducir la cinta en antena",
+        "reproducir la cinta en directo",
+        "sacar la cinta en antena",
+        "cinta en directo",
+        "subir el fader",
+        "emitirla"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Preparas el carrete y subes el fader principal. Clara alza una mano tras el cristal y luego la deja caer mientras la grabación de 2006 suena en cada radio del pueblo sintonizada en el 94.2."
+        },
+        {
+          "speaker": "character",
+          "character_id": "caller",
+          "text": "Es su voz. Todo el pueblo acaba de oírlo. Gracias... gracias por no dejar que desaparezca."
+        },
+        {
+          "speaker": "character",
+          "character_id": "technician",
+          "text": "Que Dios nos ayude. Al menos esta noche no nos despedimos con una mentira."
+        }
+      ]
+    },
+    {
+      "id": "put_caller_on_air",
+      "ending_id": "caller_live",
+      "keywords": [
+        "dar paso a la oyente",
+        "sacar a marta en antena",
+        "abrir la linea",
+        "dejarla hablar",
+        "su version",
+        "en directo",
+        "poner a marta"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Dejas la cinta sin reproducir en el magnetofón y subes el fader de la línea telefónica. Clara te observa en silencio, agradecida y conmovida, mientras haces una seña a Marta para que hable."
+        },
+        {
+          "speaker": "character",
+          "character_id": "caller",
+          "text": "Buenas noches a todos los que escucháis. Mi padre no provocó la riada de 2006, y antes de que esta emisora apague para siempre, vais a saber lo que pasó de verdad."
+        }
+      ]
+    },
+    {
+      "id": "sign_off_quietly",
+      "ending_id": "quiet_signoff",
+      "keywords": [
+        "cerrar la radio",
+        "despedir",
+        "apagar",
+        "colgar",
+        "no emitir",
+        "dejar la cinta",
+        "cerrar emision",
+        "despedida"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Desconectas la línea uno y te acercas al micrófono. El piloto rojo parpadea una vez y se apaga para siempre cuando Radio Pueblo 94.2 queda en silencio."
+        },
+        {
+          "speaker": "character",
+          "character_id": "technician",
+          "text": "Gracias. Hay fantasmas que es mejor dejar en la sombra."
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    [
+      {
+        "speaker": "narrator",
+        "text": "El reloj del estudio pasa de las 23:54. Tienes el archivo detrás, los auriculares en la mesa, a Clara mirando tras el cristal y a Marta esperando en la línea uno."
+      }
+    ],
+    [
+      {
+        "speaker": "character",
+        "character_id": "technician",
+        "text": "Céntrate, nos quedan menos de seis minutos antes de que corte el transmisor. Dime qué vas a hacer."
+      }
+    ],
+    [
+      {
+        "speaker": "character",
+        "character_id": "caller",
+        "text": "Por favor, no me dejes colgada. La radio cierra en minutos: ¿vas a buscar la cinta o me vas a dejar hablar?"
+      }
+    ]
+  ],
+  "already_ended": [
+    {
+      "speaker": "narrator",
+      "text": "La emisión ha terminado y el transmisor está frío. Pulsa Reiniciar escena para probar otro final, o Nueva partida para elegir otra historia."
+    }
+  ]
+}

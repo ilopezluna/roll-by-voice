@@ -1,0 +1,282 @@
+{
+  "id": "last-broadcast",
+  "language": "en",
+  "title": "The Last Broadcast",
+  "voices": {
+    "narrator": {
+      "mlx_voice": "Ryan",
+      "mlx_instruct": "Speak with a calm, intimate, late-night storytelling tone.",
+      "mlx_ref_audio": "voices/narrator.wav",
+      "mlx_ref_text": "The old blast door stands silent against the wind, its amber beacon blinking slowly through the ochre ash."
+    },
+    "characters": [
+      {
+        "id": "technician",
+        "name": "Clara",
+        "mlx_voice": "Vivian",
+        "mlx_instruct": "Speak in a tense, hushed, guarded tone like a veteran sound engineer behind studio glass.",
+        "mlx_ref_audio": "voices/last-broadcast/technician.wav",
+        "mlx_ref_text": "We have ten minutes left on air. Leave the archive alone and just read the sign-off."
+      },
+      {
+        "id": "caller",
+        "name": "Marta",
+        "mlx_voice": "Serena",
+        "mlx_instruct": "Speak with urgent, emotional, restrained intensity as if calling late at night on a telephone line.",
+        "mlx_ref_audio": "voices/last-broadcast/caller.wav",
+        "mlx_ref_text": "Please, don't hang up. Tonight is the last time anyone will ever find that tape."
+      }
+    ]
+  },
+  "intro": [
+    {
+      "speaker": "narrator",
+      "text": "Ten minutes before midnight, the red On Air lamp hums above your desk on the final night of Town Radio 94.2. Behind the studio glass, sound engineer Clara watches the clock, while line one blinks with an incoming call. Clara leans toward her talkback mic:"
+    },
+    {
+      "speaker": "character",
+      "character_id": "technician",
+      "text": "Don't take it. It's the third time she's called tonight, and we're pulling the plug in nine minutes."
+    },
+    {
+      "speaker": "narrator",
+      "text": "You press line one onto your headphones anyway. A woman's voice trembles on the other end:"
+    },
+    {
+      "speaker": "character",
+      "character_id": "caller",
+      "text": "Thank God you picked up. Twenty years ago someone left a reel-to-reel tape in your back archive. Please—find it before you shut down forever."
+    }
+  ],
+  "topics": [
+    {
+      "id": "booth",
+      "keywords": [
+        "booth",
+        "studio",
+        "desk",
+        "clock",
+        "time",
+        "board",
+        "console",
+        "mic",
+        "microphone",
+        "headphones",
+        "look",
+        "around",
+        "room"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Cardboard boxes line the booth. On your console sit the live fader, the phone line button, and an old reel-to-reel deck wired to pre-listen headphones. Behind you stands the unlocked metal door to the tape archive, and the wall clock reads 23:52."
+        }
+      ]
+    },
+    {
+      "id": "archive_tape",
+      "keywords": [
+        "archive",
+        "tape",
+        "reel",
+        "search",
+        "find",
+        "look for",
+        "cabinet",
+        "shelf",
+        "label",
+        "box"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "You slip into the back archive and scan the dusty shelves from twenty years ago. Tucked behind a stack of blank reels, you find an unmarked tape with only one date scratched onto the plastic: October 14, 2006. Through the glass, Clara freezes when she sees it in your hand."
+        },
+        {
+          "speaker": "character",
+          "character_id": "technician",
+          "text": "Put that back. You have no idea what you're holding, and I'm asking you—do not put that tape on the air."
+        }
+      ]
+    },
+    {
+      "id": "listen_headphones",
+      "keywords": [
+        "listen",
+        "play",
+        "cue",
+        "preview",
+        "pre-listen",
+        "headphones",
+        "what is on",
+        "whats on",
+        "recording",
+        "hear"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "You thread the 2006 reel onto the deck with the master fader down and listen through your headphones. A panicked man's voice warns that the upper reservoir sluice was opened deliberately—then a second voice, the town mayor's, orders the engineer to cut the feed before the recording clicks off."
+        }
+      ]
+    },
+    {
+      "id": "technician_secret",
+      "keywords": [
+        "clara",
+        "technician",
+        "engineer",
+        "why",
+        "recognize",
+        "silence",
+        "afraid",
+        "scared",
+        "hide",
+        "hid",
+        "2006",
+        "twenty years"
+      ],
+      "segments": [
+        {
+          "speaker": "character",
+          "character_id": "technician",
+          "text": "I was the one on the board that night. They told me the whole town would tear itself apart if that call aired, so I hid the reel in the back. If you play it now, you'll burn down twenty years of quiet."
+        }
+      ]
+    },
+    {
+      "id": "caller_story",
+      "keywords": [
+        "marta",
+        "caller",
+        "who are you",
+        "your name",
+        "why",
+        "father",
+        "dad",
+        "version",
+        "reason",
+        "truth",
+        "twenty years"
+      ],
+      "segments": [
+        {
+          "speaker": "character",
+          "character_id": "caller",
+          "text": "My name is Marta. My father was the reservoir watchman they blamed for that flood until the day he died. I never had proof, only rumors—until tonight, when the archive gets dumped tomorrow morning."
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "id": "air_tape",
+      "ending_id": "truth_on_air",
+      "keywords": [
+        "air the tape",
+        "play the tape on air",
+        "play the tape live",
+        "broadcast the tape",
+        "put the tape on air",
+        "play it on air",
+        "play it live",
+        "emit the tape",
+        "push the fader"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "You cue the reel and push the master fader up. Clara raises a hand behind the glass, then lets it drop as the 2006 recording echoes out across every radio still tuned to 94.2."
+        },
+        {
+          "speaker": "character",
+          "character_id": "caller",
+          "text": "That's his voice. Everyone in town just heard it. Thank you... thank you for not letting it disappear."
+        },
+        {
+          "speaker": "character",
+          "character_id": "technician",
+          "text": "God help us. Well... at least tonight we didn't sign off on a lie."
+        }
+      ]
+    },
+    {
+      "id": "put_caller_on_air",
+      "ending_id": "caller_live",
+      "keywords": [
+        "put her on air",
+        "put marta on air",
+        "caller on air",
+        "open the line",
+        "let her speak",
+        "her version",
+        "live on air",
+        "patch her through"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "You leave the reel unplayed on the deck and slide the telephone fader live. Clara watches you in silence, grateful and shaken, as you nod for Marta to speak."
+        },
+        {
+          "speaker": "character",
+          "character_id": "caller",
+          "text": "Good evening, everyone listening. My father didn't cause the 2006 flood—and tonight, before this station goes dark, you're going to hear what really happened."
+        }
+      ]
+    },
+    {
+      "id": "sign_off_quietly",
+      "ending_id": "quiet_signoff",
+      "keywords": [
+        "sign off",
+        "close the station",
+        "shut down",
+        "hang up",
+        "do not air",
+        "leave the tape",
+        "end the broadcast",
+        "say goodbye"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "You disconnect line one and step up to your mic. The red On Air lamp blinks once, then fades to black as Town Radio 94.2 falls silent for good."
+        },
+        {
+          "speaker": "character",
+          "character_id": "technician",
+          "text": "Thank you. Some ghosts are better left in the dark."
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    [
+      {
+        "speaker": "narrator",
+        "text": "The studio clock ticks past 23:54. You have the archive behind you, the headphones on your desk, Clara watching through the glass, and Marta waiting on line one."
+      }
+    ],
+    [
+      {
+        "speaker": "character",
+        "character_id": "technician",
+        "text": "Focus—we have less than six minutes left before the transmitter cuts automatically. Tell me what you're going to do."
+      }
+    ],
+    [
+      {
+        "speaker": "character",
+        "character_id": "caller",
+        "text": "Please, stay with me. The station closes in minutes—are you going to look for the tape or let me speak?"
+      }
+    ]
+  ],
+  "already_ended": [
+    {
+      "speaker": "narrator",
+      "text": "The broadcast has ended and the transmitter is cold. Press Restart Scene to try another ending, or New Game to pick another story."
+    }
+  ]
+}

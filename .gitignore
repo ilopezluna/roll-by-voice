@@ -1,0 +1,7 @@
+/target
+/.venv
+/.venv-mlx
+/models
+.DS_Store
+*.wav
+*.env

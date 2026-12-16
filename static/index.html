@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audio RPG</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e100d;
+      --panel: #151914;
+      --border: #2a3527;
+      --text: #e6ecd8;
+      --muted: #8f9e84;
+      --accent: #f5b942;
+      --green: #6ee7a8;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      display: grid;
+      gap: 1.25rem;
+    }
+    h1 { margin: 0 0 0.25rem; font-size: 1.65rem; color: var(--accent); letter-spacing: 0.02em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    h2 { margin: 0 0 0.75rem; font-size: 1.05rem; color: var(--accent); }
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 0.5rem;
+      font-size: 0.85rem;
+    }
+    .pill {
+      padding: 0.35rem 0.6rem;
+      border-radius: 8px;
+      background: #10140f;
+      border: 1px solid var(--border);
+    }
+    .ok { color: var(--green); }
+    .missing { color: var(--danger); }
+    button, select, input[type="text"] {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #1d241b;
+      color: var(--text);
+      padding: 0.65rem 1rem;
+    }
+    button {
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: #273224; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .primary {
+      background: #3a2d12;
+      border-color: var(--accent);
+      color: #fde68a;
+      font-weight: 600;
+    }
+    .primary:hover:not(:disabled) { background: #4a3a16; }
+    .ptt {
+      width: 100%;
+      padding: 1.15rem;
+      font-weight: 600;
+      font-size: 1.05rem;
+      background: #173022;
+      border-color: #2c6e49;
+    }
+    .ptt.recording {
+      background: #4b1d24;
+      border-color: var(--danger);
+      color: #fecaca;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+    .log {
+      display: grid;
+      gap: 0.75rem;
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 0.85rem;
+      border-radius: 10px;
+      background: #0d100c;
+      border: 1px solid var(--border);
+      margin-top: 0.9rem;
+    }
+    .entry { padding: 0.6rem 0.75rem; border-radius: 8px; border-left: 3px solid var(--border); background: #141913; }
+    .entry.narrator { border-left-color: var(--accent); }
+    .entry.character { border-left-color: var(--green); }
+    .entry.player { border-left-color: #60a5fa; background: #121720; }
+    .entry-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 0.2rem; }
+    .meta { color: var(--muted); font-size: 0.85rem; margin-top: 0.5rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      background: #10140f;
+      color: var(--muted);
+    }
+    .hidden { display: none !important; }
+    .badge.ended { border-color: var(--accent); color: var(--accent); }
+    .badge.llm-ok { border-color: #2c6e49; color: var(--green); }
+    .badge.llm-off { border-color: var(--border); color: var(--muted); }
+    .target-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.75rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      background: #10140f;
+      border: 1px solid var(--border);
+    }
+    .target-bar.hidden { display: none; }
+    .target-group { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    .target-label { font-size: 0.82rem; color: var(--muted); margin-right: 0.2rem; }
+    .target-btn {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.88rem;
+      border-radius: 999px;
+      background: #161c14;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .target-btn.active.narrator {
+      background: #3a2d12;
+      border-color: var(--accent);
+      color: #fde68a;
+      font-weight: 600;
+    }
+    .target-btn.active.character {
+      background: #143322;
+      border-color: var(--green);
+      color: #bbf7d0;
+      font-weight: 600;
+    }
+    .target-btn.active.character-alt {
+      background: #172a3a;
+      border-color: #60a5fa;
+      color: #bfdbfe;
+      font-weight: 600;
+    }
+    .entry.character-alt { border-left-color: #60a5fa; }
+    .step-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+    .story-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.15rem;
+    }
+    .story-card {
+      text-align: left;
+      display: grid;
+      gap: 0.45rem;
+      padding: 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #10140f;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .story-card:hover {
+      background: #182016;
+      border-color: #465840;
+    }
+    .story-card.selected {
+      background: #1b2217;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .story-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .story-card-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .story-card-duration {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .story-card-synopsis {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .lang-step {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
+    .kbd-hint { font-size: 0.78rem; color: var(--muted); }
+    kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #1a2118;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 id="appTitle">Audio RPG</h1>
+      <p id="appSubtitle" class="subtitle">Local-first, zero-cost voice-driven audio stories (whisper.cpp + Qwen3-TTS).</p>
+    </header>
+
+    <section id="startScreen">
+      <div id="stepStoryLabel" class="step-label">1. Choose a story</div>
+      <div id="storyGrid" class="story-grid"></div>
+
+      <div class="lang-step">
+        <div class="row">
+          <span id="stepLangLabel" class="step-label" style="margin: 0;">2. Language</span>
+          <select id="langSelect" aria-label="Language">
+            <option value="en" selected>English</option>
+            <option value="es">Español</option>
+          </select>
+        </div>
+        <button id="startBtn" class="primary" disabled>Start Scene</button>
+      </div>
+    </section>
+
+    <section id="gamePanel" class="hidden">
+      <div class="row" style="justify-content: space-between; margin-bottom: 0.75rem;">
+        <div class="row">
+          <button id="restartBtn" class="primary" type="button">Restart Scene</button>
+          <button id="newGameBtn" type="button">New Game</button>
+        </div>
+        <div class="row" style="gap: 0.45rem;">
+          <span id="llmBadge" class="badge llm-off">LLM: checking...</span>
+          <span id="sceneBadge" class="badge">Not started</span>
+        </div>
+      </div>
+
+      <div id="targetBar" class="target-bar hidden" role="group" aria-label="Who to talk to">
+        <div class="target-group">
+          <span id="targetLabel" class="target-label">Talking to:</span>
+          <div id="targetButtons" class="target-group"></div>
+        </div>
+        <span id="targetHint" class="kbd-hint"></span>
+      </div>
+
+      <button id="pttBtn" class="ptt" disabled>Hold to Talk (or Spacebar)</button>
+      <div id="turnMeta" class="meta">Choose a language and press "Start Scene" to begin.</div>
+
+      <div id="log" class="log" aria-live="polite"></div>
+
+      <form id="typedForm" class="row" style="margin-top: 0.85rem;">
+        <input id="typedInput" type="text" placeholder="Optional typed fallback (English)..." style="flex: 1;" disabled />
+        <button id="typedSendBtn" type="submit" disabled>Send</button>
+        <button id="replayBtn" type="button" disabled>Replay Mic</button>
+      </form>
+    </section>
+
+    <section>
+      <details>
+        <summary id="healthSummary" style="cursor: pointer; color: var(--muted); font-size: 0.9rem;">Local Runtime Health &amp; Diagnostics</summary>
+        <div id="health" class="status-grid" style="margin-top: 0.75rem;">Checking local binaries and models...</div>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const appTitle = document.getElementById("appTitle");
+    const appSubtitle = document.getElementById("appSubtitle");
+    const startScreen = document.getElementById("startScreen");
+    const gamePanel = document.getElementById("gamePanel");
+    const stepStoryLabel = document.getElementById("stepStoryLabel");
+    const stepLangLabel = document.getElementById("stepLangLabel");
+    const storyGrid = document.getElementById("storyGrid");
+    const healthSummary = document.getElementById("healthSummary");
+    const healthEl = document.getElementById("health");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const newGameBtn = document.getElementById("newGameBtn");
+    const langSelect = document.getElementById("langSelect");
+    const llmBadge = document.getElementById("llmBadge");
+    const sceneBadge = document.getElementById("sceneBadge");
+    const targetBar = document.getElementById("targetBar");
+    const targetLabel = document.getElementById("targetLabel");
+    const targetButtons = document.getElementById("targetButtons");
+    const targetHint = document.getElementById("targetHint");
+    const pttBtn = document.getElementById("pttBtn");
+    const turnMeta = document.getElementById("turnMeta");
+    const logEl = document.getElementById("log");
+    const typedForm = document.getElementById("typedForm");
+    const typedInput = document.getElementById("typedInput");
+    const typedSendBtn = document.getElementById("typedSendBtn");
+    const replayBtn = document.getElementById("replayBtn");
+
+    let busy = false;
+    let sceneStarted = false;
+    let currentAudio = null;
+    let playbackRunId = 0;
+    let storiesCatalog = [];
+    let selectedStoryId = null;
+    let currentSceneTitle = null;
+    let availableTargets = [{ speaker: "narrator", character_id: null, name: "Narrator" }];
+    let selectedTargetKey = "narrator";
+    let recordingTargetKey = "narrator";
+    let currentLanguage = "en";
+    let languageManuallySelected = false;
+
+    const I18N = {
+      en: {
+        title: "Audio RPG",
+        subtitle: "Local-first, zero-cost voice-driven audio stories (whisper.cpp + Qwen3-TTS).",
+        stepStory: "1. Choose a story",
+        stepLang: "2. Language",
+        start: "Start Scene",
+        restart: "Restart Scene",
+        newGame: "New Game",
+        notStarted: "Not started",
+        talkingTo: "Talking to:",
+        onlyNarrator: "Only the narrator is present right now",
+        switchHint: (count) => {
+          const keys = Array.from({ length: count }, (_, i) => `<kbd>${i + 1}</kbd>`).join(" / ");
+          return `Switch: ${keys} or <kbd>T</kbd>`;
+        },
+        holdToTalkIdle: "Hold to Talk (or Spacebar)",
+        holdToTalkTarget: (name) => `Hold to Talk to ${name} (Space)`,
+        recordingTarget: (name) => `Recording for ${name}... Release to send`,
+        transcribing: "Transcribing...",
+        preStartMeta: 'Choose a story and language, then press "Start Scene".',
+        typedIdle: "Optional typed fallback (English)...",
+        typedTarget: (name) => `Message ${name} in English (optional typed fallback)...`,
+        send: "Send",
+        replay: "Replay Mic",
+        healthSummary: "Local Runtime Health & Diagnostics",
+        playerPrefix: "Player",
+        narratorDefault: "Narrator",
+        characterDefault: "Character",
+        synthesizing: (name) => `Synthesizing ${name}...`,
+        playing: (name, idx, total, tag) => `Playing ${name} (${idx}/${total}, ${tag})...`,
+        endedMeta: (id) => `Scene complete (${id}). Click "Restart Scene" to try another path, or "New Game" to pick another story.`,
+        yourTurnMeta: (name) => `Your turn — hold Space to talk to ${name}.`,
+        endedBadge: (id) => `Ended: ${id}`,
+        activeBadge: (turn, interp) => `Active — Turn ${turn} (${interp})`,
+      },
+      es: {
+        title: "Audio RPG",
+        subtitle: "Historias interactivas por voz 100% locales y sin coste (whisper.cpp + Qwen3-TTS).",
+        stepStory: "1. Elige una historia",
+        stepLang: "2. Idioma",
+        start: "Iniciar escena",
+        restart: "Reiniciar escena",
+        newGame: "Nueva partida",
+        notStarted: "Sin iniciar",
+        talkingTo: "Hablando con:",
+        onlyNarrator: "Ahora mismo solo está el narrador",
+        switchHint: (count) => {
+          const keys = Array.from({ length: count }, (_, i) => `<kbd>${i + 1}</kbd>`).join(" / ");
+          return `Cambiar: ${keys} o <kbd>T</kbd>`;
+        },
+        holdToTalkIdle: "Mantén para hablar (o Espacio)",
+        holdToTalkTarget: (name) => `Mantén para hablar con ${name} (Espacio)`,
+        recordingTarget: (name) => `Grabando para ${name}... Suelta para enviar`,
+        transcribing: "Transcribiendo...",
+        preStartMeta: 'Elige una historia e idioma y pulsa "Iniciar escena".',
+        typedIdle: "Texto alternativo opcional (Español)...",
+        typedTarget: (name) => `Escribe a ${name} en español (opcional)...`,
+        send: "Enviar",
+        replay: "Escuchar micro",
+        healthSummary: "Estado y diagnóstico local",
+        playerPrefix: "Jugador",
+        narratorDefault: "Narrador",
+        characterDefault: "Personaje",
+        synthesizing: (name) => `Sintetizando ${name}...`,
+        playing: (name, idx, total, tag) => `Reproduciendo ${name} (${idx}/${total}, ${tag})...`,
+        endedMeta: (id) => `Escena completada (${id}). Pulsa "Reiniciar escena" para probar otro camino, o "Nueva partida" para cambiar de historia.`,
+        yourTurnMeta: (name) => `Tu turno — mantén Espacio para hablar con ${name}.`,
+        endedBadge: (id) => `Final: ${id}`,
+        activeBadge: (turn, interp) => `Activa — Turno ${turn} (${interp})`,
+      },
+    };
+
+    function t() {
+      return I18N[currentLanguage] || I18N.en;
+    }
+
+    function targetKey(speaker, characterId) {
+      return speaker === "character" && characterId ? `character:${characterId}` : speaker;
+    }
+
+    function findTargetByKey(key) {
+      return availableTargets.find((item) => targetKey(item.speaker, item.character_id) === key);
+    }
+
+    function renderStoryCards() {
+      if (!storiesCatalog.length) return;
+      storyGrid.innerHTML = storiesCatalog.map((story) => {
+        const isSelected = story.id === selectedStoryId;
+        const title = (story.title && (story.title[currentLanguage] || story.title.en)) || story.id;
+        const synopsis = (story.synopsis && (story.synopsis[currentLanguage] || story.synopsis.en)) || "";
+        const duration = (story.duration && (story.duration[currentLanguage] || story.duration.en)) || "";
+        return `
+          <button type="button" class="story-card ${isSelected ? "selected" : ""}" data-story-id="${story.id}">
+            <div class="story-card-header">
+              <span class="story-card-title">${title}</span>
+              <span class="story-card-duration">${duration}</span>
+            </div>
+            <div class="story-card-synopsis">${synopsis}</div>
+          </button>
+        `;
+      }).join("");
+
+      storyGrid.querySelectorAll("button[data-story-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (busy) return;
+          selectedStoryId = btn.dataset.storyId;
+          const story = storiesCatalog.find((s) => s.id === selectedStoryId);
+          if (story && Array.isArray(story.languages) && story.languages.length > 0) {
+            Array.from(langSelect.options).forEach((opt) => {
+              opt.disabled = !story.languages.includes(opt.value);
+            });
+            if (!story.languages.includes(currentLanguage)) {
+              currentLanguage = story.languages[0];
+              langSelect.value = currentLanguage;
+            }
+          }
+          startBtn.disabled = !selectedStoryId;
+          renderStoryCards();
+          applyUiLanguage();
+        });
+      });
+    }
+
+    async function loadStories() {
+      try {
+        const res = await fetch("/api/stories");
+        storiesCatalog = await res.json();
+        if (!selectedStoryId && storiesCatalog.length > 0) {
+          selectedStoryId = storiesCatalog[0].id;
+        }
+        startBtn.disabled = !selectedStoryId;
+        renderStoryCards();
+      } catch (err) {
+        storyGrid.textContent = "Failed to load stories: " + err.message;
+      }
+    }
+
+    function applyUiLanguage() {
+      const ui = t();
+      document.documentElement.lang = currentLanguage;
+      const heading = sceneStarted && currentSceneTitle
+        ? `${ui.title} — ${currentSceneTitle}`
+        : ui.title;
+      document.title = heading;
+      appTitle.textContent = heading;
+      appSubtitle.textContent = ui.subtitle;
+      stepStoryLabel.textContent = ui.stepStory;
+      stepLangLabel.textContent = ui.stepLang;
+      startBtn.textContent = ui.start;
+      restartBtn.textContent = ui.restart;
+      newGameBtn.textContent = ui.newGame;
+      startScreen.classList.toggle("hidden", sceneStarted);
+      gamePanel.classList.toggle("hidden", !sceneStarted);
+      langSelect.disabled = sceneStarted;
+      targetLabel.textContent = ui.talkingTo;
+      typedSendBtn.textContent = ui.send;
+      replayBtn.textContent = ui.replay;
+      healthSummary.textContent = ui.healthSummary;
+      if (!sceneStarted) {
+        sceneBadge.textContent = ui.notStarted;
+        sceneBadge.className = "badge";
+        turnMeta.textContent = ui.preStartMeta;
+        availableTargets = [{ speaker: "narrator", character_id: null, name: ui.narratorDefault }];
+        renderStoryCards();
+      }
+      updateIdlePttLabel();
+      renderTargetSelector();
+    }
+
+    function targetName(key) {
+      const ui = t();
+      const found = findTargetByKey(key);
+      return found ? found.name : (key.startsWith("character") ? ui.characterDefault : ui.narratorDefault);
+    }
+
+    function updateIdlePttLabel() {
+      const ui = t();
+      if (!sceneStarted) {
+        pttBtn.textContent = ui.holdToTalkIdle;
+        typedInput.placeholder = ui.typedIdle;
+        return;
+      }
+      const name = targetName(selectedTargetKey);
+      pttBtn.textContent = ui.holdToTalkTarget(name);
+      typedInput.placeholder = ui.typedTarget(name);
+    }
+
+    function renderTargetSelector() {
+      const ui = t();
+      if (!sceneStarted) {
+        targetBar.classList.add("hidden");
+        return;
+      }
+      targetBar.classList.remove("hidden");
+      const canChoose = availableTargets.length > 1;
+      targetButtons.innerHTML = availableTargets.map((item, idx) => {
+        const key = targetKey(item.speaker, item.character_id);
+        const isActive = key === selectedTargetKey;
+        const shortcut = canChoose ? `[${idx + 1}] ` : "";
+        const styleClass = item.speaker === "narrator"
+          ? "narrator"
+          : (idx >= 2 ? "character-alt" : "character");
+        return `<button type="button" class="target-btn ${styleClass} ${isActive ? "active" : ""}" data-target-key="${key}" ${!canChoose ? "disabled" : ""}>${shortcut}${item.name}</button>`;
+      }).join("");
+
+      targetButtons.querySelectorAll("button[data-target-key]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (isRecording || busy) return;
+          selectTarget(btn.dataset.targetKey);
+        });
+      });
+
+      targetHint.innerHTML = canChoose ? ui.switchHint(availableTargets.length) : ui.onlyNarrator;
+      updateIdlePttLabel();
+    }
+
+    function selectTarget(key) {
+      if (!findTargetByKey(key)) return;
+      selectedTargetKey = key;
+      renderTargetSelector();
+    }
+
+    function syncTargetsFromTurn(turn) {
+      if (Array.isArray(turn.available_targets) && turn.available_targets.length > 0) {
+        availableTargets = turn.available_targets;
+      }
+      if (!findTargetByKey(selectedTargetKey)) {
+        selectedTargetKey = targetKey(turn.default_target || "narrator", null);
+      }
+      renderTargetSelector();
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        if (!sceneStarted && !busy && !languageManuallySelected && (data.language === "en" || data.language === "es")) {
+          currentLanguage = data.language;
+          langSelect.value = currentLanguage;
+          applyUiLanguage();
+        }
+        if (data.llm_enabled && data.llm_reachable) {
+          llmBadge.textContent = `LLM: ${data.llm_model}`;
+          llmBadge.className = "badge llm-ok";
+        } else if (!data.llm_enabled) {
+          llmBadge.textContent = "LLM: disabled (keywords)";
+          llmBadge.className = "badge llm-off";
+        } else {
+          llmBadge.textContent = `LLM: offline (keywords)`;
+          llmBadge.className = "badge llm-off";
+        }
+        const items = [
+          ["whisper.cpp bin", data.whisper_bin_found],
+          ["whisper model", data.whisper_model_found],
+          [`local LLM (${data.llm_model})`, data.llm_reachable],
+          ["mlx-audio (Qwen3)", data.mlx_tts_reachable],
+          ...(data.mlx_tts_uses_ref_voices
+            ? [["ref voices (narrator/character)", data.narrator_ref_voice_found && data.character_ref_voice_found]]
+            : []),
+        ];
+        healthEl.innerHTML = items.map(([label, ok]) =>
+          `<div class="pill">${label}: <strong class="${ok ? "ok" : "missing"}">${ok ? "OK" : "MISSING"}</strong></div>`
+        ).join("");
+      } catch (err) {
+        healthEl.textContent = "Failed to check /api/health: " + err.message;
+      }
+    }
+
+    function setControlsEnabled(enabled) {
+      pttBtn.disabled = !enabled;
+      typedInput.disabled = !enabled;
+      typedSendBtn.disabled = !enabled;
+    }
+
+    function appendLog(kind, label, text) {
+      const div = document.createElement("div");
+      div.className = `entry ${kind}`;
+      div.innerHTML = `<div class="entry-label"></div><div class="entry-text"></div>`;
+      div.querySelector(".entry-label").textContent = label;
+      div.querySelector(".entry-text").textContent = text;
+      logEl.appendChild(div);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function splitIntoSentences(text) {
+      const raw = text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [text];
+      const chunks = [];
+      let buffer = "";
+      for (const part of raw) {
+        const piece = part.trim();
+        if (!piece) continue;
+        buffer = buffer ? `${buffer} ${piece}` : piece;
+        if (buffer.length >= 28) {
+          chunks.push(buffer);
+          buffer = "";
+        }
+      }
+      if (buffer) {
+        if (chunks.length > 0 && buffer.length < 20) {
+          chunks[chunks.length - 1] += " " + buffer;
+        } else {
+          chunks.push(buffer);
+        }
+      }
+      return chunks.length ? chunks : [text.trim()];
+    }
+
+    async function fetchTtsBlob(chunk) {
+      const t0 = performance.now();
+      const res = await fetch("/api/speak", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language: currentLanguage,
+          speaker: chunk.speaker,
+          text: chunk.text,
+          voice: chunk.voice,
+          instruct: chunk.instruct,
+          ref_audio: chunk.ref_audio,
+          ref_text: chunk.ref_text,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`TTS failed: ${err}`);
+      }
+      const cacheState = res.headers.get("x-tts-cache") || "miss";
+      const blob = await res.blob();
+      const elapsed = Math.round(performance.now() - t0);
+      return { blob, elapsed, cacheState };
+    }
+
+    async function playAudioBlob(blob) {
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      currentAudio = audio;
+      await new Promise((resolve, reject) => {
+        audio.onended = () => { URL.revokeObjectURL(url); currentAudio = null; resolve(); };
+        audio.onerror = (e) => { URL.revokeObjectURL(url); currentAudio = null; reject(e); };
+        audio.play().catch(reject);
+      });
+    }
+
+    async function playTurnResponse(turn) {
+      const runId = ++playbackRunId;
+      if (turn.language === "en" || turn.language === "es") {
+        currentLanguage = turn.language;
+        langSelect.value = currentLanguage;
+        applyUiLanguage();
+      }
+      const ui = t();
+      sceneBadge.textContent = turn.status === "ended"
+        ? ui.endedBadge(turn.ending_id)
+        : ui.activeBadge(turn.turn_count, turn.interpreter);
+      sceneBadge.className = turn.status === "ended" ? "badge ended" : "badge";
+
+      // Keep each speaker segment as one cohesive take (no mid-speaker voice drift),
+      // while prefetching the next speaker segment in parallel during playback.
+      const queue = turn.segments.map((seg) => ({
+        speaker: seg.speaker,
+        character_id: seg.character_id || null,
+        speaker_name: seg.speaker_name,
+        text: seg.text,
+        voice: seg.voice,
+        instruct: seg.instruct,
+        ref_audio: seg.ref_audio,
+        ref_text: seg.ref_text,
+        logEntry: seg.text,
+      }));
+
+      if (queue.length === 0) return;
+
+      turnMeta.textContent = ui.synthesizing(queue[0].speaker_name);
+      let nextPromise = fetchTtsBlob(queue[0]);
+
+      for (let i = 0; i < queue.length; i++) {
+        const chunk = queue[i];
+        const result = await nextPromise;
+        if (runId !== playbackRunId) return;
+
+        const targetIdx = availableTargets.findIndex(
+          (item) => item.speaker === chunk.speaker && (item.character_id || null) === chunk.character_id
+        );
+        const logKind = chunk.speaker === "character" && targetIdx >= 2 ? "character-alt" : chunk.speaker;
+        appendLog(logKind, chunk.speaker_name, chunk.logEntry);
+
+        if (i + 1 < queue.length) {
+          nextPromise = fetchTtsBlob(queue[i + 1]);
+        }
+
+        const cacheTag = result.cacheState === "hit" ? "cached" : `${result.elapsed} ms`;
+        turnMeta.textContent = ui.playing(chunk.speaker_name, i + 1, queue.length, cacheTag);
+        await playAudioBlob(result.blob);
+        if (runId !== playbackRunId) return;
+      }
+
+      turnMeta.textContent = turn.status === "ended"
+        ? ui.endedMeta(turn.ending_id)
+        : ui.yourTurnMeta(targetName(selectedTargetKey));
+    }
+
+    function resetToStorySelect() {
+      if (busy || isRecording || isTranscribing) return;
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      playbackRunId++;
+      recordingEpoch++;
+      sceneStarted = false;
+      currentSceneTitle = null;
+      logEl.innerHTML = "";
+      selectedTargetKey = "narrator";
+      recordingTargetKey = "narrator";
+      setControlsEnabled(false);
+      applyUiLanguage();
+    }
+
+    async function startScene() {
+      if (busy || isRecording || isTranscribing || !selectedStoryId) return;
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      busy = true;
+      recordingEpoch++;
+      setControlsEnabled(false);
+      startBtn.disabled = true;
+      restartBtn.disabled = true;
+      newGameBtn.disabled = true;
+      langSelect.disabled = true;
+      logEl.innerHTML = "";
+      availableTargets = [{ speaker: "narrator", character_id: null, name: t().narratorDefault }];
+      selectedTargetKey = "narrator";
+      recordingTargetKey = "narrator";
+      try {
+        const url = `/api/game/start?story=${encodeURIComponent(selectedStoryId)}&lang=${encodeURIComponent(currentLanguage)}`;
+        const res = await fetch(url, { method: "POST" });
+        const turn = await res.json();
+        sceneStarted = true;
+        currentSceneTitle = turn.scene_title || null;
+        applyUiLanguage();
+        syncTargetsFromTurn(turn);
+        await playTurnResponse(turn);
+      } catch (err) {
+        turnMeta.textContent = "Error: " + err.message;
+      } finally {
+        busy = false;
+        startBtn.disabled = !selectedStoryId;
+        restartBtn.disabled = false;
+        newGameBtn.disabled = false;
+        langSelect.disabled = sceneStarted;
+        setControlsEnabled(sceneStarted);
+      }
+    }
+
+    async function submitPlayerText(text, lockedTargetKey = selectedTargetKey) {
+      if (busy || !sceneStarted) return;
+      const clean = text.trim();
+      if (!clean) return;
+      busy = true;
+      setControlsEnabled(false);
+      restartBtn.disabled = true;
+      newGameBtn.disabled = true;
+      const addressee = findTargetByKey(lockedTargetKey) || { speaker: "narrator", character_id: null };
+      appendLog("player", `${t().playerPrefix} → ${targetName(lockedTargetKey)}`, clean);
+
+      try {
+        const res = await fetch("/api/game/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: clean,
+            target: addressee.speaker,
+            target_character_id: addressee.character_id || null,
+          }),
+        });
+        const turn = await res.json();
+        syncTargetsFromTurn(turn);
+        await playTurnResponse(turn);
+      } catch (err) {
+        turnMeta.textContent = "Error: " + err.message;
+      } finally {
+        busy = false;
+        restartBtn.disabled = false;
+        newGameBtn.disabled = false;
+        setControlsEnabled(true);
+      }
+    }
+
+    startBtn.addEventListener("click", startScene);
+    restartBtn.addEventListener("click", startScene);
+    newGameBtn.addEventListener("click", resetToStorySelect);
+    langSelect.addEventListener("change", () => {
+      if (sceneStarted) return;
+      languageManuallySelected = true;
+      currentLanguage = langSelect.value;
+      applyUiLanguage();
+    });
+    typedForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const value = typedInput.value;
+      typedInput.value = "";
+      submitPlayerText(value);
+    });
+
+    // Browser MediaRecorder + OfflineAudioContext 16 kHz mono WAV encoder.
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let recordedBlobs = [];
+    let isRecording = false;
+    let isTranscribing = false;
+    let recordingEpoch = 0;
+    let stopRequested = false;
+    let lastWavUrl = null;
+
+    replayBtn.addEventListener("click", () => {
+      if (!lastWavUrl) return;
+      new Audio(lastWavUrl).play().catch(() => {});
+    });
+
+    async function ensureMicStream() {
+      if (mediaStream && mediaStream.active) return mediaStream;
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      return mediaStream;
+    }
+
+    async function startRecording() {
+      if (isRecording || busy || pttBtn.disabled) return;
+      isRecording = true;
+      stopRequested = false;
+      recordedBlobs = [];
+      recordingTargetKey = selectedTargetKey;
+      pttBtn.classList.add("recording");
+      pttBtn.textContent = t().recordingTarget(targetName(recordingTargetKey));
+
+      try {
+        const stream = await ensureMicStream();
+        if (stopRequested) {
+          isRecording = false;
+          pttBtn.classList.remove("recording");
+          updateIdlePttLabel();
+          turnMeta.textContent = "Recording too short — hold the button while speaking.";
+          return;
+        }
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedBlobs.push(e.data);
+        };
+        mediaRecorder.start();
+      } catch (err) {
+        isRecording = false;
+        pttBtn.classList.remove("recording");
+        updateIdlePttLabel();
+        turnMeta.textContent = "Microphone error: " + err.message;
+      }
+    }
+
+    async function stopRecording() {
+      if (!isRecording) return;
+      stopRequested = true;
+      if (!mediaRecorder || mediaRecorder.state === "inactive") return;
+
+      isRecording = false;
+      isTranscribing = true;
+      const epoch = recordingEpoch;
+      pttBtn.classList.remove("recording");
+      pttBtn.textContent = t().transcribing;
+      setControlsEnabled(false);
+
+      try {
+        await new Promise((resolve) => {
+          mediaRecorder.onstop = resolve;
+          mediaRecorder.stop();
+        });
+        if (epoch !== recordingEpoch) return;
+
+        const rawBlob = new Blob(recordedBlobs, { type: mediaRecorder.mimeType || "audio/webm" });
+        const wavBlob = await convertBlobTo16kMonoWav(rawBlob);
+        if (epoch !== recordingEpoch) return;
+
+        if (wavBlob.size <= 44 + 9600) {
+          turnMeta.textContent = "Recording too short (< 0.3s) — hold the button while speaking.";
+          setControlsEnabled(true);
+          updateIdlePttLabel();
+          return;
+        }
+
+        if (lastWavUrl) URL.revokeObjectURL(lastWavUrl);
+        lastWavUrl = URL.createObjectURL(wavBlob);
+        replayBtn.disabled = false;
+
+        const res = await fetch(`/api/transcribe?lang=${encodeURIComponent(currentLanguage)}`, {
+          method: "POST",
+          headers: { "Content-Type": "audio/wav" },
+          body: wavBlob,
+        });
+        if (epoch !== recordingEpoch) return;
+        if (!res.ok) {
+          turnMeta.textContent = "Transcription error: " + (await res.text());
+          setControlsEnabled(true);
+          updateIdlePttLabel();
+          return;
+        }
+
+        const data = await res.json();
+        if (epoch !== recordingEpoch) return;
+        const transcript = (data.text || "").trim();
+        updateIdlePttLabel();
+        if (!transcript) {
+          turnMeta.textContent = "No speech detected — try speaking a bit closer to the mic.";
+          setControlsEnabled(true);
+          return;
+        }
+
+        await submitPlayerText(transcript, recordingTargetKey);
+      } catch (err) {
+        if (epoch !== recordingEpoch) return;
+        turnMeta.textContent = "Request failed: " + err.message;
+        setControlsEnabled(true);
+        updateIdlePttLabel();
+      } finally {
+        isTranscribing = false;
+      }
+    }
+
+    async function convertBlobTo16kMonoWav(blob) {
+      const arrayBuf = await blob.arrayBuffer();
+      const decodeCtx = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        const decoded = await decodeCtx.decodeAudioData(arrayBuf);
+        const targetRate = 16000;
+        const targetLen = Math.max(1, Math.ceil(decoded.duration * targetRate));
+        const offline = new OfflineAudioContext(1, targetLen, targetRate);
+        const src = offline.createBufferSource();
+        src.buffer = decoded;
+        src.connect(offline.destination);
+        src.start(0);
+        const rendered = await offline.startRendering();
+        return encodeWav(rendered.getChannelData(0), targetRate);
+      } finally {
+        await decodeCtx.close();
+      }
+    }
+
+    function encodeWav(samples, sampleRate) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, s) => {
+        for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+      };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, samples.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++, offset += 2) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      }
+      return new Blob([view], { type: "audio/wav" });
+    }
+
+    function isEditingText() {
+      const el = document.activeElement;
+      return el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT");
+    }
+
+    pttBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); startRecording(); });
+    window.addEventListener("pointerup", () => { if (isRecording) stopRecording(); });
+    window.addEventListener("keydown", (e) => {
+      if (isEditingText()) return;
+      if (e.code === "Space" && !e.repeat) {
+        e.preventDefault();
+        startRecording();
+        return;
+      }
+      if (!sceneStarted || isRecording || availableTargets.length <= 1) return;
+      if ((e.key === "t" || e.key === "T") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        const curIdx = availableTargets.findIndex(
+          (item) => targetKey(item.speaker, item.character_id) === selectedTargetKey
+        );
+        const next = availableTargets[(curIdx + 1) % availableTargets.length];
+        selectTarget(targetKey(next.speaker, next.character_id));
+        return;
+      }
+      const numIdx = Number.parseInt(e.key, 10) - 1;
+      if (Number.isInteger(numIdx) && numIdx >= 0 && numIdx < availableTargets.length) {
+        e.preventDefault();
+        const chosen = availableTargets[numIdx];
+        selectTarget(targetKey(chosen.speaker, chosen.character_id));
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space" && isRecording) {
+        e.preventDefault();
+        stopRecording();
+      }
+    });
+
+    loadStories();
+    loadHealth();
+  </script>
+</body>
+</html>

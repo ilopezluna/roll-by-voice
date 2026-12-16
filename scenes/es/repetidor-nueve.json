@@ -1,0 +1,275 @@
+{
+  "id": "repetidor-nueve",
+  "language": "es",
+  "title": "Repetidor Nueve: La Esclusa del Espigón",
+  "voices": {
+    "narrator": {
+      "name": "Narrador",
+      "mlx_voice": "Ryan",
+      "mlx_instruct": "Speak with a deep, calm, slow cinematic post-apocalyptic storytelling tone.",
+      "mlx_ref_audio": "voices/es/narrator.wav",
+      "mlx_ref_text": "La bruma salina barre el espigón de hormigón, mientras una baliza ámbar parpadea sobre la esclusa cerrada del Repetidor Nueve."
+    },
+    "character": {
+      "name": "Maren",
+      "mlx_voice": "Vivian",
+      "mlx_instruct": "Speak firmly in a tense, cautious, guarded tone as if over a radio intercom.",
+      "mlx_ref_audio": "voices/es/maren.wav",
+      "mlx_ref_text": "Aquí guardia del Muelle Tres. Mantén las manos donde la cámara pueda verlas y dime qué buscas."
+    }
+  },
+  "intro": [
+    {
+      "speaker": "narrator",
+      "text": "El viento azota tu visor con espuma amarga mientras la alarma del barómetro pita cada vez más rápido. En cinco minutos llegará la borrasca ácida. Delante de ti se alza la esclusa oxidada del Repetidor Nueve, con una baliza ámbar parpadeando sobre un intercomunicador y una caja de conexiones entreabierta. En tu mochila llevas una célula de condensador sobrecargada y la llave de latón de un botero al que encontraste sin vida en el rompeolas. De pronto, el intercomunicador cruje y una voz femenina, seca y en guardia, rompe la estática:"
+    },
+    {
+      "speaker": "character",
+      "text": "Alto ahí, errante. Te veo en la cámara del Muelle Tres. El Repetidor Nueve está cerrado por protocolo de temporal. Dame una razón para no inundar la pasarela."
+    }
+  ],
+  "topics": [
+    {
+      "id": "door",
+      "keywords": [
+        "puerta",
+        "esclusa",
+        "compuerta",
+        "detras",
+        "repetidor",
+        "estacion",
+        "estación",
+        "muelle",
+        "dentro",
+        "interior",
+        "cerrada",
+        "sellada",
+        "caja",
+        "panel",
+        "conexiones",
+        "mantenimiento"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Media tonelada de acero corroído por la sal sella el acceso. A su derecha cuelga una caja de conexiones oxidada con bornes expuestos y una ranura para célula de condensador. El intercomunicador vuelve a chisporrotear:"
+        },
+        {
+          "speaker": "character",
+          "text": "Detrás de esta esclusa hay aire seco y treinta personas manteniendo vivas las balizas meteorológicas. No voy a abrir por lástima."
+        }
+      ]
+    },
+    {
+      "id": "storm",
+      "keywords": [
+        "tormenta",
+        "borrasca",
+        "temporal",
+        "acida",
+        "ácida",
+        "lluvia",
+        "fuera",
+        "afuera",
+        "cielo",
+        "bruma",
+        "mar",
+        "clima",
+        "tiempo",
+        "entorno",
+        "alrededor",
+        "mirar",
+        "observar"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Una muralla de nubes gris amarillento devora el horizonte, y las primeras gotas cáusticas ya chisporrotean sobre el hormigón. Si sigues a la intemperie cuando llegue el frente, tu abrigo no aguantará. Solo tienes dos salidas visibles: convencer a la voz del intercomunicador o puentear la caja de conexiones."
+        }
+      ]
+    },
+    {
+      "id": "character",
+      "keywords": [
+        "quien eres",
+        "quién eres",
+        "como te llamas",
+        "cómo te llamas",
+        "maren",
+        "guardia",
+        "ingeniera",
+        "tecnica",
+        "técnica",
+        "voz",
+        "hablo",
+        "contigo",
+        "protocolo"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "La luz ámbar del intercomunicador parpadea dos veces antes de que responda:"
+        },
+        {
+          "speaker": "character",
+          "text": "Soy Maren, ingeniera de guardia del Muelle Tres. Hace tres días perdimos contacto con nuestro bote de suministros, y desde entonces solo aparecen saqueadores pidiendo cobijo. Si tienes algo que demuestre quién eres, muéstralo ya."
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "keywords": [
+        "llevo",
+        "tengo",
+        "mochila",
+        "inventario",
+        "objetos",
+        "llave",
+        "placa",
+        "celula",
+        "célula",
+        "condensador",
+        "bateria",
+        "batería",
+        "botero",
+        "codigo",
+        "código",
+        "armas"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Rebuscas rápido en tu mochila mientras el vendaval arrecia. Tienes dos cosas útiles: la llave de latón del botero del Repetidor Nueve, con el código Cuatro-Siete grabado en el reverso, y una célula de condensador con carga suficiente para disparar un relé de emergencia. No llevas nada capaz de abrir esa esclusa por la fuerza."
+        }
+      ]
+    },
+    {
+      "id": "help_options",
+      "keywords": [
+        "que puedo hacer",
+        "qué puedo hacer",
+        "opciones",
+        "ayuda",
+        "caminos",
+        "elegir",
+        "decidir",
+        "hago",
+        "sugieres"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "La borrasca ya golpea el espigón con ráfagas secas. Puedes hablar claro con Maren y enseñarle la llave de latón con el código Cuatro-Siete, o aprovechar que no puede verte desde el ángulo de la caja lateral y usar tu célula de condensador para abrir la trampilla inferior. ¿Cómo actúas?"
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "id": "negotiate_key",
+      "ending_id": "access_granted",
+      "keywords": [
+        "ensenar la llave",
+        "enseñar la llave",
+        "mostrar la llave",
+        "doy la llave",
+        "cuatro siete",
+        "cuatro-siete",
+        "47",
+        "decir la verdad",
+        "le digo la verdad",
+        "negociar",
+        "convencer",
+        "hablar con maren",
+        "le enseño la llave",
+        "le muestro la llave",
+        "entregar la llave",
+        "llave del botero"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Alzas la llave de latón frente a la lente agrietada de la cámara y pronuncias el código Cuatro-Siete por encima del rugido del mar. Durante unos segundos eternos, solo se oye la estática y el pitido del barómetro. Luego, un clic metálico resuena en el altavoz:"
+        },
+        {
+          "speaker": "character",
+          "text": "Código Cuatro-Siete confirmado... era la llave de Mateo. Si le hubieras tendido una emboscada no habrías venido solo y sin carga. Escucha bien: abro la esclusa diez segundos. Entra, deja la mochila en el suelo y me cuentas dónde lo encontraste."
+        },
+        {
+          "speaker": "narrator",
+          "text": "Los cabrestantes hidráulicos rugen y la pesada esclusa del Repetidor Nueve cede con un siseo de vapor. Cruzas el umbral justo cuando la cortina ácida envuelve el espigón. La compuerta se sella a tu espalda y el temporal queda fuera. Has sobrevivido... y te has ganado una aliada cautelosa dentro de la estación. Fin de la escena: Acceso concedido."
+        }
+      ]
+    },
+    {
+      "id": "bypass_panel",
+      "ending_id": "lower_conduit_intruder",
+      "keywords": [
+        "forzar",
+        "puentear",
+        "abrir la caja",
+        "abrir el panel",
+        "romper el panel",
+        "usar la celula",
+        "usar la célula",
+        "meter la celula",
+        "meter la célula",
+        "conectar la celula",
+        "conectar la célula",
+        "hackear",
+        "abrir a la fuerza",
+        "dar una descarga",
+        "descarga",
+        "cortocircuito",
+        "infiltrar",
+        "colarme"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Te agachas fuera del ángulo de la cámara, arrancas la tapa oxidada de la caja de conexiones y clavas la célula de condensador en los bornes de emergencia. Un chispazo azul ilumina la espuma. Las sirenas interiores del Repetidor Nueve estallan al instante, y la voz de Maren corta el aire por el intercomunicador:"
+        },
+        {
+          "speaker": "character",
+          "text": "¡Maldita sea, está puenteando el relé auxiliar! ¡Sellad el mamparo interior del Muelle Tres! Si te metes por los conductos de desagüe, te juro que no llegarás vivo a la cubierta superior."
+        },
+        {
+          "speaker": "narrator",
+          "text": "La esclusa principal se bloquea, pero la sobrecarga abre medio metro la trampilla inferior de desagüe. Te deslizas dentro entre humo y chispas mientras la borrasca ácida azota el exterior. Estás a salvo del temporal, oculto en los túneles oscuros del Muelle Tres, pero ahora todo el Repetidor Nueve te busca como intruso. Fin de la escena: Intruso en el conducto inferior."
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    [
+      {
+        "speaker": "narrator",
+        "text": "El aullido del vendaval ahoga cualquier pensamiento ajeno a este espigón. Aquí fuera solo importa la esclusa del Repetidor Nueve, lo que llevas en la mochila y la voz de Maren al otro lado del intercomunicador."
+      }
+    ],
+    [
+      {
+        "speaker": "character",
+        "text": "¿De qué demonios hablas? El frente ácido está encima y no tengo tiempo para acertijos. Dime qué quieres frente a mi esclusa o date la vuelta por la pasarela."
+      }
+    ],
+    [
+      {
+        "speaker": "character",
+        "text": "Ahórrate las tonterías, errante. O demuestras que no eres un saqueador o apártate del intercomunicador del Muelle Tres."
+      }
+    ],
+    [
+      {
+        "speaker": "narrator",
+        "text": "Tu barómetro pita más deprisa como advertencia. Concéntrate en la escena: puedes preguntar por la estación, la borrasca, Maren o tu equipo, o decidir ya cómo entrar."
+      }
+    ]
+  ],
+  "already_ended": [
+    {
+      "speaker": "narrator",
+      "text": "Esta escena ya ha terminado. Pulsa reiniciar si quieres volver a la esclusa del Repetidor Nueve y probar otro camino."
+    }
+  ]
+}

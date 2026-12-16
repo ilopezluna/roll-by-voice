@@ -1,0 +1,255 @@
+{
+  "id": "relay-nine",
+  "language": "en",
+  "title": "Relay Nine: The Breakwater Gate",
+  "voices": {
+    "narrator": {
+      "mlx_voice": "Ryan",
+      "mlx_instruct": "Speak with a deep, calm, gravelly, cinematic storytelling tone.",
+      "mlx_ref_audio": "voices/narrator.wav",
+      "mlx_ref_text": "Salt mist drifts across the concrete seawall, while an amber beacon blinks above the locked gate of Relay Nine."
+    },
+    "character": {
+      "name": "Maren",
+      "mlx_voice": "Vivian",
+      "mlx_instruct": "Speak firmly in a tense, cautious, guarded tone as if over a radio intercom.",
+      "mlx_ref_audio": "voices/maren.wav",
+      "mlx_ref_text": "This is Dock Three watch. Keep your hands where the lens can see them and state your business."
+    }
+  },
+  "intro": [
+    {
+      "speaker": "narrator",
+      "text": "Bitter salt spray stings your visor as your barometer alarm chirps faster. Five minutes until the acid squall hits the coast. Ahead rises the rusted sea-lock of Relay Nine, an amber beacon blinking over an intercom and a cracked junction box. The intercom crackles to life:"
+    },
+    {
+      "speaker": "character",
+      "text": "Hold it right there, drifter. I see you on the Dock three camera. Relay Nine is under lockdown, so give me one good reason not to flood the causeway."
+    }
+  ],
+  "topics": [
+    {
+      "id": "door",
+      "keywords": [
+        "door",
+        "gate",
+        "lock",
+        "behind",
+        "relay",
+        "station",
+        "inside",
+        "dock",
+        "sealed",
+        "panel",
+        "junction",
+        "maintenance",
+        "intercom"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "Half a ton of salt-scarred steel seals the breakwater gate. Beside it hangs a corroded junction box with exposed terminals and a slot for a capacitor cell. The intercom snaps back:"
+        },
+        {
+          "speaker": "character",
+          "text": "Behind this gate is dry air and thirty people keeping the weather beacons alive. I'm not opening it out of pity."
+        }
+      ]
+    },
+    {
+      "id": "storm",
+      "keywords": [
+        "storm",
+        "squall",
+        "acid",
+        "rain",
+        "outside",
+        "sky",
+        "mist",
+        "sea",
+        "weather",
+        "around",
+        "look",
+        "environment",
+        "coast"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "A wall of yellow-gray cloud is swallowing the horizon, and the first caustic drops are already hissing on the concrete. Your coat won't survive it in the open. You either convince the voice on the intercom, or rig the junction box."
+        }
+      ]
+    },
+    {
+      "id": "character",
+      "keywords": [
+        "who are you",
+        "your name",
+        "maren",
+        "guard",
+        "engineer",
+        "voice",
+        "talking",
+        "lockdown",
+        "who is this"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "The amber light blinks twice before she answers:"
+        },
+        {
+          "speaker": "character",
+          "text": "I'm Maren, watch engineer for Dock three. We lost contact with our supply skiff three days ago, and ever since, only wreckers show up knocking. If you have proof you're not one of them, show it."
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "keywords": [
+        "carry",
+        "carrying",
+        "have",
+        "pack",
+        "backpack",
+        "inventory",
+        "items",
+        "gear",
+        "key",
+        "tag",
+        "cell",
+        "capacitor",
+        "battery",
+        "skiff",
+        "code",
+        "weapons"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "You check your pack against the gale. You have a brass dockmaster key stamped with code Four-Seven, and an overcharged capacitor cell with enough kick to trip a manual relay. Nothing that can force a sea-lock on its own."
+        }
+      ]
+    },
+    {
+      "id": "help_options",
+      "keywords": [
+        "what can i do",
+        "options",
+        "help",
+        "choices",
+        "paths",
+        "decide",
+        "suggest"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "The squall is right on top of you. You can show Maren the brass dockmaster key and give her code Four-Seven, or duck beneath the camera and jam your capacitor cell into the junction box to pop the lower conduit hatch. What do you do?"
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "id": "negotiate_key",
+      "ending_id": "access_granted",
+      "keywords": [
+        "show the key",
+        "show key",
+        "show tag",
+        "give the key",
+        "four seven",
+        "four-seven",
+        "47",
+        "tell the truth",
+        "negotiate",
+        "convince",
+        "talk to maren",
+        "dockmaster key",
+        "hand over the key"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "You hold the salt-pitted brass key up to the cracked camera lens and call out code Four-Seven over the wind. For three tense seconds, only static answers. Then the speaker clicks:"
+        },
+        {
+          "speaker": "character",
+          "text": "Code Four-Seven confirmed... that was Mateo's dock key. If you'd raided his skiff, you wouldn't be standing there empty-handed. I'm cycling the sea-lock for ten seconds. Step inside and drop your pack."
+        },
+        {
+          "speaker": "narrator",
+          "text": "Hydraulic winches groan and the heavy breakwater gate slides aside. You step into the warm hum of Relay Nine just as the acid squall seals the coast behind you. Ending reached: Access Granted."
+        }
+      ]
+    },
+    {
+      "id": "bypass_panel",
+      "ending_id": "lower_conduit_intruder",
+      "keywords": [
+        "force",
+        "bypass",
+        "hotwire",
+        "use the cell",
+        "use capacitor",
+        "jam the cell",
+        "connect the cell",
+        "hack",
+        "break in",
+        "short circuit",
+        "overload",
+        "sneak in",
+        "rig the box",
+        "rig the panel",
+        "force the panel"
+      ],
+      "segments": [
+        {
+          "speaker": "narrator",
+          "text": "You drop below the camera's blind spot, wrench the rusted cover off the junction box, and slam the capacitor cell across the emergency leads. Blue arcs snap against the spray. Inside the station, klaxons erupt as Maren barks over the intercom:"
+        },
+        {
+          "speaker": "character",
+          "text": "Damn it, they're tripping the auxiliary relay! Lock down the Dock three bulkhead! If you crawl into those drainage conduits, you won't make it to the upper deck."
+        },
+        {
+          "speaker": "narrator",
+          "text": "The main gate locks down, but the surge pops the lower conduit hatch open half a meter. You slip inside through smoke and sparks as the squall hits. You're safe from the storm, hidden in the dark drainage tunnels of Dock three, with all of Relay Nine hunting you. Ending reached: Lower Conduit Intruder."
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    [
+      {
+        "speaker": "narrator",
+        "text": "The howling gale drowns out everything beyond the breakwater. Right now only the gate of Relay Nine, your gear, and Maren's voice on the intercom matter."
+      }
+    ],
+    [
+      {
+        "speaker": "character",
+        "text": "What are you talking about? The acid front is minutes away and I don't have time for riddles. Tell me what you want at my gate, or head back down the causeway."
+      }
+    ],
+    [
+      {
+        "speaker": "character",
+        "text": "Save the nonsense, drifter. Either prove you're not a wrecker or step away from the Dock three intercom."
+      }
+    ],
+    [
+      {
+        "speaker": "narrator",
+        "text": "Your barometer alarm chirps faster as a warning. Stay in the scene: ask about the station, the squall, Maren, or your pack, or make your move."
+      }
+    ]
+  ],
+  "already_ended": [
+    {
+      "speaker": "narrator",
+      "text": "This scene has already ended. Hit restart if you want to return to the Relay Nine gate and try the other path."
+    }
+  ]
+}

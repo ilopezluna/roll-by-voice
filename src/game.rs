@@ -49,6 +49,8 @@ pub struct TurnResponse {
     pub addressed_character_id: Option<String>,
     pub available_targets: Vec<TargetOption>,
     pub default_target: Speaker,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ambience: Option<String>,
     pub segments: Vec<SpeechSegment>,
 }
 
@@ -58,6 +60,7 @@ pub struct GameSession {
     scene: Scene,
     status: GameStatus,
     ending_id: Option<String>,
+    current_ambience: Option<String>,
     turn_count: u32,
     redirect_idx: usize,
     present_characters: Vec<String>,
@@ -66,10 +69,12 @@ pub struct GameSession {
 
 impl GameSession {
     pub fn new(scene: Scene) -> Self {
+        let current_ambience = scene.ambience.clone();
         Self {
             scene,
             status: GameStatus::Active,
             ending_id: None,
+            current_ambience,
             turn_count: 0,
             redirect_idx: 0,
             present_characters: Vec::new(),
@@ -165,6 +170,7 @@ impl GameSession {
     pub fn start(&mut self) -> TurnResponse {
         self.status = GameStatus::Active;
         self.ending_id = None;
+        self.current_ambience = self.scene.ambience.clone();
         self.turn_count = 0;
         self.redirect_idx = 0;
         self.present_characters.clear();
@@ -215,6 +221,9 @@ impl GameSession {
                 {
                     self.status = GameStatus::Ended;
                     self.ending_id = Some(choice.ending_id);
+                    if let Some(ambience) = choice.ambience {
+                        self.current_ambience = Some(ambience);
+                    }
                     self.update_presence(&choice.segments);
                     self.build_response(
                         &choice.id,
@@ -319,9 +328,13 @@ impl GameSession {
         {
             let choice_id = self.scene.choices[choice_idx].id.clone();
             let ending_id = self.scene.choices[choice_idx].ending_id.clone();
+            let choice_ambience = self.scene.choices[choice_idx].ambience.clone();
             let segments = self.scene.choices[choice_idx].segments.clone();
             self.status = GameStatus::Ended;
             self.ending_id = Some(ending_id);
+            if let Some(ambience) = choice_ambience {
+                self.current_ambience = Some(ambience);
+            }
             self.update_presence(&segments);
             let res = self.build_response(
                 &choice_id,
@@ -400,6 +413,9 @@ impl GameSession {
             } else {
                 raw_segments
             };
+            if let Some(ambience) = self.scene.topics[topic_idx].ambience.clone() {
+                self.current_ambience = Some(ambience);
+            }
             self.update_presence(&segments);
             let res = self.build_response(
                 &topic_id,
@@ -571,6 +587,7 @@ impl GameSession {
             addressed_character_id,
             available_targets: self.available_targets(),
             default_target,
+            ambience: self.current_ambience.clone(),
             segments,
         }
     }
@@ -810,5 +827,26 @@ mod tests {
             assert_eq!(clara_why.matched_intent, "technician_secret");
             assert_eq!(clara_why.segments[0].speaker_name, "Clara");
         }
+    }
+
+    #[test]
+    fn ambience_transitions_follow_scene_topics_and_choices() {
+        let scene = Scene::load_story("relay-nine", "en").unwrap();
+        let mut session = GameSession::new(scene);
+
+        let intro = session.start();
+        assert_eq!(intro.ambience.as_deref(), Some("storm_coast"));
+
+        let storm = session.handle_turn("What is happening with the storm?");
+        assert_eq!(storm.ambience.as_deref(), Some("storm_squall"));
+
+        // Off-topic redirect preserves the active ambience.
+        let redirect = session.handle_turn("What is the capital of France?");
+        assert_eq!(redirect.matched_intent, "off_topic_redirect");
+        assert_eq!(redirect.ambience.as_deref(), Some("storm_squall"));
+
+        let ending = session.handle_turn("I override the panel and bypass the lock.");
+        assert_eq!(ending.status, GameStatus::Ended);
+        assert_eq!(ending.ambience.as_deref(), Some("alarm_tension"));
     }
 }

@@ -36,6 +36,8 @@ pub struct Scene {
     pub id: String,
     pub language: String,
     pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ambience: Option<String>,
     pub voices: SceneVoices,
     pub intro: Vec<ScriptSegment>,
     pub topics: Vec<TopicRule>,
@@ -85,6 +87,8 @@ pub struct ScriptSegment {
 pub struct TopicRule {
     pub id: String,
     pub keywords: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ambience: Option<String>,
     pub segments: Vec<ScriptSegment>,
 }
 
@@ -93,6 +97,8 @@ pub struct ChoiceRule {
     pub id: String,
     pub ending_id: String,
     pub keywords: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ambience: Option<String>,
     pub segments: Vec<ScriptSegment>,
 }
 

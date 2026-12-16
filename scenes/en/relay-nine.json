@@ -2,6 +2,7 @@
   "id": "relay-nine",
   "language": "en",
   "title": "Relay Nine: The Breakwater Gate",
+  "ambience": "storm_coast",
   "voices": {
     "narrator": {
       "mlx_voice": "Ryan",
@@ -30,6 +31,7 @@
   "topics": [
     {
       "id": "door",
+      "ambience": "bunker_hum",
       "keywords": [
         "door",
         "gate",
@@ -58,6 +60,7 @@
     },
     {
       "id": "storm",
+      "ambience": "storm_squall",
       "keywords": [
         "storm",
         "squall",
@@ -82,6 +85,7 @@
     },
     {
       "id": "character",
+      "ambience": "bunker_hum",
       "keywords": [
         "who are you",
         "your name",
@@ -154,6 +158,7 @@
     {
       "id": "negotiate_key",
       "ending_id": "access_granted",
+      "ambience": "shelter_calm",
       "keywords": [
         "show the key",
         "show key",
@@ -187,6 +192,7 @@
     {
       "id": "bypass_panel",
       "ending_id": "lower_conduit_intruder",
+      "ambience": "alarm_tension",
       "keywords": [
         "force",
         "bypass",

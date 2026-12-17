@@ -238,15 +238,24 @@ fn normalize_lang_code(code: &str) -> &str {
     }
 }
 
-fn qwen_language_name(code: &str) -> &'static str {
-    match code.trim().to_ascii_lowercase().as_str() {
-        "es" | "spanish" | "español" => "Spanish",
-        "en" | "english" => "English",
-        "fr" | "french" => "French",
-        "de" | "german" => "German",
-        "it" | "italian" => "Italian",
-        "pt" | "portuguese" => "Portuguese",
-        _ => "Auto",
+fn qwen_language_name(code: &str) -> String {
+    let trimmed = code.trim();
+    if trimmed.is_empty() {
+        return "Auto".to_string();
+    }
+    match trimmed.to_ascii_lowercase().as_str() {
+        "auto" => "Auto".to_string(),
+        "es" | "spanish" | "español" => "Spanish".to_string(),
+        "en" | "english" => "English".to_string(),
+        "fr" | "french" => "French".to_string(),
+        "de" | "german" => "German".to_string(),
+        "it" | "italian" => "Italian".to_string(),
+        "pt" | "portuguese" => "Portuguese".to_string(),
+        "zh" | "chinese" => "Chinese".to_string(),
+        "ja" | "japanese" => "Japanese".to_string(),
+        "ko" | "korean" => "Korean".to_string(),
+        "ru" | "russian" => "Russian".to_string(),
+        _ => trimmed.to_string(),
     }
 }
 
@@ -295,8 +304,8 @@ async fn synthesize_with_mlx(
             input: trimmed,
             voice: None,
             response_format: "wav",
-            language: language_name,
-            lang_code,
+            language: &language_name,
+            lang_code: &language_name,
             instruct: None,
             ref_audio: Some(resolved_ref_audio),
             ref_text: Some(ref_text),
@@ -318,8 +327,8 @@ async fn synthesize_with_mlx(
             input: trimmed,
             voice: Some(voice),
             response_format: "wav",
-            language: language_name,
-            lang_code,
+            language: &language_name,
+            lang_code: &language_name,
             instruct: Some(instruct),
             ref_audio: None,
             ref_text: None,

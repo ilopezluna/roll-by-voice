@@ -13,7 +13,8 @@ set -euo pipefail
 #   ./scripts/generate-reference-voices.sh all            # generate both English and Spanish voices
 #
 # Set NO_PLAY=1 to skip macOS afplay auditioning.
-# Existing non-empty WAV files are skipped; set FORCE=1 to overwrite them.
+# Existing non-empty WAV files matching the current request hash (*.wav.sha256) are skipped;
+# files without a matching sidecar are regenerated, and FORCE=1 always overwrites them.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
@@ -45,16 +46,16 @@ EN_CALLER_TEXT="Please, don't hang up. Tonight is the last time anyone will ever
 EN_CALLER_INSTRUCT="${MLX_CALLER_DESIGN_INSTRUCT:-Urgent, emotional, restrained American female voice in her 30s, late-night phone caller trying not to break down.}"
 
 ES_NARRATOR_TEXT="La bruma salina barre el espigón de hormigón, mientras una baliza ámbar parpadea sobre la esclusa cerrada del Repetidor Nueve."
-ES_NARRATOR_INSTRUCT="${MLX_ES_NARRATOR_DESIGN_INSTRUCT:-Voz masculina española nativa de unos 45 años, grave, serena y cinematográfica, narración pausada y dicción castellana clara y natural.}"
+ES_NARRATOR_INSTRUCT="${MLX_ES_NARRATOR_DESIGN_INSTRUCT:-Deep, calm, gravelly native European Spanish male voice from Spain in his late 40s, authentic Castilian Spanish accent, speaking fluent Spanish in a slow cinematic post-apocalyptic storytelling tone with clear articulation.}"
 
 ES_MAREN_TEXT="Aquí guardia del Muelle Tres. Mantén las manos donde la cámara pueda verlas y dime qué buscas."
-ES_MAREN_INSTRUCT="${MLX_ES_MAREN_DESIGN_INSTRUCT:-Voz femenina española nativa de unos 30 años, firme, tensa y en guardia, tono autoritario de ingeniera de guardia, dicción castellana clara.}"
+ES_MAREN_INSTRUCT="${MLX_ES_MAREN_DESIGN_INSTRUCT:-Firm, tense, guarded native European Spanish female voice from Spain in her 30s, authentic Castilian Spanish accent, speaking fluent Spanish with a sharp, crisp, authoritative watch engineer tone.}"
 
 ES_TECH_TEXT="Nos quedan diez minutos en antena. Deja el archivo en paz y lee la despedida de una vez."
-ES_TECH_INSTRUCT="${MLX_ES_TECH_DESIGN_INSTRUCT:-Voz femenina española nativa de unos 48 años, tensa, contenida y cauta, tono bajo de técnica de sonido veterana, dicción castellana clara.}"
+ES_TECH_INSTRUCT="${MLX_ES_TECH_DESIGN_INSTRUCT:-Tense, hushed, guarded native European Spanish female voice from Spain in her late 40s, authentic Castilian Spanish accent, speaking fluent Spanish in the cautious low tone of a veteran sound engineer.}"
 
 ES_CALLER_TEXT="Por favor, no cuelgues. Esta noche es la última oportunidad de encontrar esa cinta."
-ES_CALLER_INSTRUCT="${MLX_ES_CALLER_DESIGN_INSTRUCT:-Voz femenina española nativa de unos 32 años, urgente, emotiva y contenida al teléfono de madrugada, dicción castellana clara.}"
+ES_CALLER_INSTRUCT="${MLX_ES_CALLER_DESIGN_INSTRUCT:-Urgent, emotional, restrained native European Spanish female voice from Spain in her early 30s, authentic Castilian Spanish accent, speaking fluent Spanish like a late-night phone caller trying not to break down.}"
 
 mkdir -p voices voices/es voices/last-broadcast voices/es/last-broadcast
 
@@ -71,15 +72,22 @@ generate_voice() {
   local instruct="$4"
   local lang_name="$5"
   local lang_code="$6"
-  local tmp_path="${out_path}.tmp"
+  local spec_file="${out_path}.sha256"
+  local lock_dir="${out_path}.lock"
+  local tmp_path=""
+  local spec_tmp=""
 
-  if [ -s "$out_path" ] && [ "${FORCE:-0}" != "1" ]; then
-    echo "==> Skipping '${name}' (${lang_code}) -> ${out_path} already exists (set FORCE=1 to overwrite)"
-    return 0
-  fi
+  cleanup_voice() {
+    rm -f "$tmp_path" "$spec_tmp"
+    rmdir "$lock_dir" 2>/dev/null || true
+  }
 
-  echo "==> Generating reference voice '${name}' (${lang_code}) -> ${out_path}"
-  echo "    Model: ${MLX_DESIGN_MODEL}"
+  while ! mkdir "$lock_dir" 2>/dev/null; do
+    sleep 0.2
+  done
+  trap cleanup_voice EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
 
   local payload
   payload="$(python3 -c '
@@ -89,10 +97,26 @@ print(json.dumps({
     "input": sys.argv[2],
     "response_format": "wav",
     "language": sys.argv[4],
-    "lang_code": sys.argv[5],
+    "lang_code": sys.argv[4],
     "instruct": sys.argv[3],
-}))
+}, sort_keys=True))
 ' "$MLX_DESIGN_MODEL" "$text" "$instruct" "$lang_name" "$lang_code")"
+
+  local spec_hash
+  spec_hash="$(printf '%s' "$payload" | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')"
+
+  if [ -s "$out_path" ] && [ "${FORCE:-0}" != "1" ] && [ -f "$spec_file" ] && [ "$(cat "$spec_file")" = "$spec_hash" ]; then
+    echo "==> Skipping '${name}' (${lang_code}) -> ${out_path} already matches current prompt (set FORCE=1 to overwrite)"
+    cleanup_voice
+    trap - EXIT INT TERM
+    return 0
+  fi
+
+  tmp_path="$(mktemp "${out_path}.tmp.XXXXXX")"
+  spec_tmp="$(mktemp "${spec_file}.tmp.XXXXXX")"
+
+  echo "==> Generating reference voice '${name}' (${lang_code}) -> ${out_path}"
+  echo "    Model: ${MLX_DESIGN_MODEL}"
 
   local http_code
   http_code="$(curl -sS -o "$tmp_path" -w "%{http_code}" \
@@ -103,18 +127,23 @@ print(json.dumps({
   if [ "$http_code" -lt 200 ] || [ "$http_code" -ge 300 ]; then
     echo "Error: mlx-audio returned HTTP ${http_code}:" >&2
     cat "$tmp_path" >&2
-    rm -f "$tmp_path"
     exit 1
   fi
 
   if [ "$(head -c 4 "$tmp_path" | tr -d '\0')" != "RIFF" ]; then
     echo "Error: response was not a valid WAV file:" >&2
     head -c 300 "$tmp_path" >&2
-    rm -f "$tmp_path"
     exit 1
   fi
 
+  rm -f "$spec_file"
   mv "$tmp_path" "$out_path"
+  tmp_path=""
+  printf '%s\n' "$spec_hash" > "$spec_tmp"
+  mv "$spec_tmp" "$spec_file"
+  spec_tmp=""
+  cleanup_voice
+  trap - EXIT INT TERM
   echo "    Saved ${out_path} ($(wc -c < "$out_path" | tr -d ' ') bytes)"
 
   if [ "${NO_PLAY:-0}" != "1" ] && command -v afplay >/dev/null 2>&1; then

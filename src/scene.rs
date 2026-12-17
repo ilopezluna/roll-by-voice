@@ -7,6 +7,29 @@ use thiserror::Error;
 
 use crate::config::Speaker;
 
+const SUPPORTED_AMBIENCE_PRESETS: &[&str] = &[
+    "storm_coast",
+    "storm_squall",
+    "bunker_hum",
+    "shelter_calm",
+    "alarm_tension",
+    "radio_booth",
+    "phone_line",
+    "tape_hiss",
+    "on_air_static",
+    "quiet_signoff",
+];
+
+fn validate_ambience_preset(preset: &str) -> Result<(), SceneError> {
+    if SUPPORTED_AMBIENCE_PRESETS.contains(&preset) {
+        Ok(())
+    } else {
+        Err(SceneError::Invalid(format!(
+            "unsupported ambience preset: {preset}"
+        )))
+    }
+}
+
 const DEFAULT_EN_SCENE_JSON: &str = include_str!("../scenes/en/relay-nine.json");
 const DEFAULT_ES_SCENE_JSON: &str = include_str!("../scenes/es/repetidor-nueve.json");
 const LAST_BROADCAST_EN_JSON: &str = include_str!("../scenes/en/last-broadcast.json");
@@ -220,6 +243,19 @@ impl Scene {
             return Err(SceneError::Invalid(
                 "scene must define at least one character voice".into(),
             ));
+        }
+        if let Some(ref preset) = self.ambience {
+            validate_ambience_preset(preset)?;
+        }
+        for topic in &self.topics {
+            if let Some(ref preset) = topic.ambience {
+                validate_ambience_preset(preset)?;
+            }
+        }
+        for choice in &self.choices {
+            if let Some(ref preset) = choice.ambience {
+                validate_ambience_preset(preset)?;
+            }
         }
         Ok(())
     }

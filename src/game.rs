@@ -251,6 +251,15 @@ impl GameSession {
                 )
             }
             LlmAction::InWorld(segments) => {
+                let normalized = normalize_text(player_input);
+                if let Some(topic_idx) = self.matching_topic_idx(
+                    &normalized,
+                    resolved_target,
+                    resolved_char_id.as_deref(),
+                ) && let Some(ambience) = self.scene.topics[topic_idx].ambience.clone()
+                {
+                    self.current_ambience = Some(ambience);
+                }
                 self.update_presence(&segments);
                 self.build_response(
                     "in_world_llm",
@@ -354,29 +363,8 @@ impl GameSession {
 
         // 2. Check authored in-world Q&A topics.
         // When addressing a specific character, only consider topics where that character speaks.
-        if let Some((topic_idx, _score)) = self
-            .scene
-            .topics
-            .iter()
-            .enumerate()
-            .filter(|(_, rule)| {
-                if resolved_target != Speaker::Character {
-                    return true;
-                }
-                rule.segments.iter().any(|s| {
-                    s.speaker == Speaker::Character
-                        && (resolved_char_id.is_none()
-                            || s.character_id.as_deref() == resolved_char_id.as_deref()
-                            || (s.character_id.is_none()
-                                && self.scene.default_character_id()
-                                    == resolved_char_id.as_deref()))
-                })
-            })
-            .filter_map(|(idx, rule)| {
-                let score = match_score(&normalized, &rule.keywords);
-                (score > 0).then_some((idx, score))
-            })
-            .max_by_key(|(_, score)| *score)
+        if let Some(topic_idx) =
+            self.matching_topic_idx(&normalized, resolved_target, resolved_char_id.as_deref())
         {
             let topic_id = self.scene.topics[topic_idx].id.clone();
             let raw_segments = self.scene.topics[topic_idx].segments.clone();
@@ -446,6 +434,39 @@ impl GameSession {
             &res.segments,
         );
         res
+    }
+
+    fn matching_topic_idx(
+        &self,
+        normalized: &str,
+        target: Speaker,
+        character_id: Option<&str>,
+    ) -> Option<usize> {
+        if normalized.is_empty() {
+            return None;
+        }
+        self.scene
+            .topics
+            .iter()
+            .enumerate()
+            .filter(|(_, rule)| {
+                if target != Speaker::Character {
+                    return true;
+                }
+                rule.segments.iter().any(|s| {
+                    s.speaker == Speaker::Character
+                        && (character_id.is_none()
+                            || s.character_id.as_deref() == character_id
+                            || (s.character_id.is_none()
+                                && self.scene.default_character_id() == character_id))
+                })
+            })
+            .filter_map(|(idx, rule)| {
+                let score = match_score(normalized, &rule.keywords);
+                (score > 0).then_some((idx, score))
+            })
+            .max_by_key(|(_, score)| *score)
+            .map(|(idx, _)| idx)
     }
 
     fn record_history(
@@ -848,5 +869,25 @@ mod tests {
         let ending = session.handle_turn("I override the panel and bypass the lock.");
         assert_eq!(ending.status, GameStatus::Ended);
         assert_eq!(ending.ambience.as_deref(), Some("alarm_tension"));
+    }
+
+    #[test]
+    fn llm_in_world_turn_updates_topic_ambience() {
+        let scene = Scene::load_story("relay-nine", "en").unwrap();
+        let mut session = GameSession::new(scene);
+        session.start();
+
+        let reply = session.apply_llm_action_addressed(
+            "How bad is the storm outside?",
+            Some(Speaker::Narrator),
+            None,
+            LlmAction::InWorld(vec![ScriptSegment {
+                speaker: Speaker::Narrator,
+                character_id: None,
+                text: "The squall is closing in fast.".to_string(),
+            }]),
+        );
+        assert_eq!(reply.matched_intent, "in_world_llm");
+        assert_eq!(reply.ambience.as_deref(), Some("storm_squall"));
     }
 }

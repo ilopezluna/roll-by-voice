@@ -13,7 +13,8 @@ set -euo pipefail
 #   ./scripts/generate-reference-voices.sh all            # generate both English and Spanish voices
 #
 # Set NO_PLAY=1 to skip macOS afplay auditioning.
-# Existing non-empty WAV files are skipped; set FORCE=1 to overwrite them.
+# Existing non-empty WAV files matching the current request hash (*.wav.sha256) are skipped;
+# files without a matching sidecar are regenerated, and FORCE=1 always overwrites them.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
@@ -118,8 +119,10 @@ print(json.dumps({
     exit 1
   fi
 
+  rm -f "$spec_file"
   mv "$tmp_path" "$out_path"
-  printf '%s\n' "$spec_hash" > "$spec_file"
+  printf '%s\n' "$spec_hash" > "${spec_file}.tmp"
+  mv "${spec_file}.tmp" "$spec_file"
   echo "    Saved ${out_path} ($(wc -c < "$out_path" | tr -d ' ') bytes)"
 
   if [ "${NO_PLAY:-0}" != "1" ] && command -v afplay >/dev/null 2>&1; then

@@ -2,6 +2,7 @@
   "id": "last-broadcast",
   "language": "es",
   "title": "La última emisión",
+  "ambience": "radio_booth",
   "voices": {
     "narrator": {
       "mlx_voice": "Ryan",
@@ -51,6 +52,7 @@
   "topics": [
     {
       "id": "booth",
+      "ambience": "radio_booth",
       "keywords": [
         "cabina",
         "estudio",
@@ -73,6 +75,7 @@
     },
     {
       "id": "archive_tape",
+      "ambience": "tape_hiss",
       "keywords": [
         "archivo",
         "cinta",
@@ -97,6 +100,7 @@
     },
     {
       "id": "listen_headphones",
+      "ambience": "phone_line",
       "keywords": [
         "escuchar",
         "reproducir",
@@ -116,6 +120,7 @@
     },
     {
       "id": "technician_secret",
+      "ambience": "tape_hiss",
       "keywords": [
         "clara",
         "tecnica",
@@ -138,6 +143,7 @@
     },
     {
       "id": "caller_story",
+      "ambience": "phone_line",
       "keywords": [
         "marta",
         "oyente",
@@ -163,6 +169,7 @@
     {
       "id": "air_tape",
       "ending_id": "truth_on_air",
+      "ambience": "on_air_static",
       "keywords": [
         "emitir la cinta",
         "poner la cinta en antena",
@@ -194,6 +201,7 @@
     {
       "id": "put_caller_on_air",
       "ending_id": "caller_live",
+      "ambience": "on_air_static",
       "keywords": [
         "dar paso a la oyente",
         "sacar a marta en antena",
@@ -218,6 +226,7 @@
     {
       "id": "sign_off_quietly",
       "ending_id": "quiet_signoff",
+      "ambience": "quiet_signoff",
       "keywords": [
         "cerrar la radio",
         "despedir",

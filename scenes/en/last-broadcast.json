@@ -2,6 +2,7 @@
   "id": "last-broadcast",
   "language": "en",
   "title": "The Last Broadcast",
+  "ambience": "radio_booth",
   "voices": {
     "narrator": {
       "mlx_voice": "Ryan",
@@ -51,6 +52,7 @@
   "topics": [
     {
       "id": "booth",
+      "ambience": "radio_booth",
       "keywords": [
         "booth",
         "studio",
@@ -75,6 +77,7 @@
     },
     {
       "id": "archive_tape",
+      "ambience": "tape_hiss",
       "keywords": [
         "archive",
         "tape",
@@ -101,6 +104,7 @@
     },
     {
       "id": "listen_headphones",
+      "ambience": "phone_line",
       "keywords": [
         "listen",
         "play",
@@ -122,6 +126,7 @@
     },
     {
       "id": "technician_secret",
+      "ambience": "tape_hiss",
       "keywords": [
         "clara",
         "technician",
@@ -146,6 +151,7 @@
     },
     {
       "id": "caller_story",
+      "ambience": "phone_line",
       "keywords": [
         "marta",
         "caller",
@@ -172,6 +178,7 @@
     {
       "id": "air_tape",
       "ending_id": "truth_on_air",
+      "ambience": "on_air_static",
       "keywords": [
         "air the tape",
         "play the tape on air",
@@ -203,6 +210,7 @@
     {
       "id": "put_caller_on_air",
       "ending_id": "caller_live",
+      "ambience": "on_air_static",
       "keywords": [
         "put her on air",
         "put marta on air",
@@ -228,6 +236,7 @@
     {
       "id": "sign_off_quietly",
       "ending_id": "quiet_signoff",
+      "ambience": "quiet_signoff",
       "keywords": [
         "sign off",
         "close the station",

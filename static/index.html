@@ -267,6 +267,7 @@
           <button id="newGameBtn" type="button">New Game</button>
         </div>
         <div class="row" style="gap: 0.45rem;">
+          <button id="ambienceBtn" type="button" class="badge" style="cursor: pointer;" aria-pressed="true">Ambience: On</button>
           <span id="llmBadge" class="badge llm-off">LLM: checking...</span>
           <span id="sceneBadge" class="badge">Not started</span>
         </div>
@@ -314,6 +315,7 @@
     const restartBtn = document.getElementById("restartBtn");
     const newGameBtn = document.getElementById("newGameBtn");
     const langSelect = document.getElementById("langSelect");
+    const ambienceBtn = document.getElementById("ambienceBtn");
     const llmBadge = document.getElementById("llmBadge");
     const sceneBadge = document.getElementById("sceneBadge");
     const targetBar = document.getElementById("targetBar");
@@ -376,6 +378,8 @@
         yourTurnMeta: (name) => `Your turn — hold Space to talk to ${name}.`,
         endedBadge: (id) => `Ended: ${id}`,
         activeBadge: (turn, interp) => `Active — Turn ${turn} (${interp})`,
+        ambienceOn: "Ambience: On",
+        ambienceOff: "Ambience: Off",
       },
       es: {
         title: "Audio RPG",
@@ -411,6 +415,8 @@
         yourTurnMeta: (name) => `Tu turno — mantén Espacio para hablar con ${name}.`,
         endedBadge: (id) => `Final: ${id}`,
         activeBadge: (turn, interp) => `Activa — Turno ${turn} (${interp})`,
+        ambienceOn: "Ambiente: On",
+        ambienceOff: "Ambiente: Off",
       },
     };
 
@@ -493,6 +499,7 @@
       startBtn.textContent = ui.start;
       restartBtn.textContent = ui.restart;
       newGameBtn.textContent = ui.newGame;
+      updateAmbienceButton();
       startScreen.classList.toggle("hidden", sceneStarted);
       gamePanel.classList.toggle("hidden", !sceneStarted);
       langSelect.disabled = sceneStarted;
@@ -674,19 +681,299 @@
       return { blob, elapsed, cacheState };
     }
 
+    // Procedural Web Audio API ambience engine with smooth crossfades and automatic ducking.
+    const ambience = (() => {
+      const BASE_VOLUME = 0.16;
+      const DUCK_FACTOR = 0.35;
+      let ctx = null;
+      let masterGain = null;
+      let noiseBuffer = null;
+      let currentPreset = null;
+      let activeLayer = null;
+      let muted = false;
+      let ducking = false;
+      let recording = false;
+
+      function ensureContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          ctx = new AudioCtx();
+          masterGain = ctx.createGain();
+          masterGain.gain.value = 0;
+          masterGain.connect(ctx.destination);
+        }
+        if (ctx.state === "suspended") {
+          ctx.resume().catch((err) => {
+            console.warn("AudioContext resume deferred until user gesture:", err);
+          });
+        }
+        return ctx;
+      }
+
+      function getNoiseBuffer(audioCtx) {
+        if (noiseBuffer) return noiseBuffer;
+        const length = audioCtx.sampleRate * 4;
+        const buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < length; i++) {
+          const white = Math.random() * 2 - 1;
+          lastOut = (lastOut + 0.02 * white) / 1.02;
+          data[i] = lastOut * 3.2;
+        }
+        noiseBuffer = buffer;
+        return buffer;
+      }
+
+      function updateMasterGain(rampSeconds = 0.15) {
+        if (!ctx || !masterGain) return;
+        let target = BASE_VOLUME;
+        if (muted || recording || !currentPreset) {
+          target = 0;
+        } else if (ducking) {
+          target = BASE_VOLUME * DUCK_FACTOR;
+        }
+        const now = ctx.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+        if (rampSeconds <= 0) {
+          masterGain.gain.setValueAtTime(target, now);
+        } else {
+          masterGain.gain.linearRampToValueAtTime(target, now + rampSeconds);
+        }
+      }
+
+      function makeNoiseSource(audioCtx) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = getNoiseBuffer(audioCtx);
+        src.loop = true;
+        src.start();
+        return src;
+      }
+
+      function makeOsc(audioCtx, type, freq) {
+        const osc = audioCtx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.start();
+        return osc;
+      }
+
+      function buildLayer(audioCtx, preset) {
+        const layerGain = audioCtx.createGain();
+        layerGain.gain.value = 0;
+        layerGain.connect(masterGain);
+
+        const stoppables = [];
+        const addNoise = (filterType, freq, q, gainVal, lfoFreq = 0, lfoDepth = 0) => {
+          const src = makeNoiseSource(audioCtx);
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = filterType;
+          filter.frequency.value = freq;
+          filter.Q.value = q;
+          const g = audioCtx.createGain();
+          g.gain.value = gainVal;
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(layerGain);
+          stoppables.push(src);
+          if (lfoFreq > 0 && lfoDepth > 0) {
+            const lfo = makeOsc(audioCtx, "sine", lfoFreq);
+            const lfoGain = audioCtx.createGain();
+            lfoGain.gain.value = lfoDepth;
+            lfo.connect(lfoGain);
+            lfoGain.connect(filter.frequency);
+            stoppables.push(lfo);
+          }
+        };
+
+        const addTone = (type, freq, gainVal, pulseFreq = 0) => {
+          const osc = makeOsc(audioCtx, type, freq);
+          const g = audioCtx.createGain();
+          g.gain.value = gainVal;
+          osc.connect(g);
+          g.connect(layerGain);
+          stoppables.push(osc);
+          if (pulseFreq > 0) {
+            const lfo = makeOsc(audioCtx, "sine", pulseFreq);
+            const lfoGain = audioCtx.createGain();
+            lfoGain.gain.value = gainVal * 0.7;
+            lfo.connect(lfoGain);
+            lfoGain.connect(g.gain);
+            stoppables.push(lfo);
+          }
+        };
+
+        switch (preset) {
+          case "storm_squall":
+            addNoise("bandpass", 420, 1.1, 0.75, 0.25, 190);
+            addNoise("highpass", 1700, 0.7, 0.22);
+            addTone("sine", 54, 0.14);
+            break;
+          case "bunker_hum":
+            addTone("triangle", 55, 0.18);
+            addTone("sine", 110.5, 0.08);
+            addNoise("lowpass", 190, 0.8, 0.35);
+            break;
+          case "shelter_calm":
+            addTone("sine", 65, 0.12);
+            addNoise("lowpass", 420, 0.7, 0.25);
+            break;
+          case "alarm_tension":
+            addTone("triangle", 55, 0.18);
+            addTone("sine", 220, 0.08, 1.15);
+            addNoise("lowpass", 240, 0.8, 0.3);
+            break;
+          case "radio_booth":
+            addTone("sine", 60, 0.14);
+            addNoise("bandpass", 1100, 0.8, 0.18);
+            break;
+          case "phone_line":
+            addTone("sine", 60, 0.12);
+            addTone("sine", 425, 0.03);
+            addNoise("bandpass", 1900, 3.5, 0.22);
+            break;
+          case "tape_hiss":
+            addTone("sine", 50, 0.12);
+            addNoise("bandpass", 2400, 1.2, 0.24);
+            break;
+          case "on_air_static":
+            addTone("sine", 60, 0.14);
+            addTone("sine", 120, 0.06);
+            addNoise("bandpass", 1600, 1.5, 0.28, 0.4, 350);
+            break;
+          case "quiet_signoff":
+            addNoise("lowpass", 450, 0.7, 0.14);
+            break;
+          case "storm_coast":
+            addNoise("lowpass", 320, 0.9, 0.65, 0.12, 130);
+            addTone("sine", 58, 0.12);
+            break;
+          default:
+            console.warn("Unsupported ambience preset:", preset);
+            return null;
+        }
+
+        return {
+          gain: layerGain,
+          fadeIn(seconds = 1.2) {
+            const now = audioCtx.currentTime;
+            layerGain.gain.cancelScheduledValues(now);
+            layerGain.gain.setValueAtTime(layerGain.gain.value, now);
+            layerGain.gain.linearRampToValueAtTime(1, now + seconds);
+          },
+          fadeOutAndDispose(seconds = 1.2) {
+            const now = audioCtx.currentTime;
+            layerGain.gain.cancelScheduledValues(now);
+            layerGain.gain.setValueAtTime(layerGain.gain.value, now);
+            layerGain.gain.linearRampToValueAtTime(0, now + seconds);
+            setTimeout(() => {
+              stoppables.forEach((node) => {
+                try { node.stop(); } catch (_) {}
+                try { node.disconnect(); } catch (_) {}
+              });
+              try { layerGain.disconnect(); } catch (_) {}
+            }, Math.ceil((seconds + 0.1) * 1000));
+          },
+        };
+      }
+
+      return {
+        unlock() {
+          ensureContext();
+        },
+        setPreset(preset) {
+          if (!preset) {
+            this.stop();
+            return;
+          }
+          if (preset === currentPreset && activeLayer) {
+            ensureContext();
+            updateMasterGain(0.25);
+            return;
+          }
+          const audioCtx = ensureContext();
+          if (!audioCtx) return;
+          const nextLayer = buildLayer(audioCtx, preset);
+          if (!nextLayer) return;
+          currentPreset = preset;
+          if (activeLayer) {
+            activeLayer.fadeOutAndDispose(1.2);
+          }
+          activeLayer = nextLayer;
+          activeLayer.fadeIn(1.2);
+          updateMasterGain(0.35);
+        },
+        stop() {
+          currentPreset = null;
+          if (activeLayer) {
+            activeLayer.fadeOutAndDispose(0.6);
+            activeLayer = null;
+          }
+          updateMasterGain(0.3);
+        },
+        setDucking(active) {
+          ducking = active;
+          updateMasterGain(active ? 0.12 : 0.45);
+        },
+        setRecording(active) {
+          recording = active;
+          updateMasterGain(active ? 0 : 0.15);
+        },
+        toggleMute() {
+          ensureContext();
+          muted = !muted;
+          updateMasterGain(0.15);
+          return muted;
+        },
+        isMuted() {
+          return muted;
+        },
+      };
+    })();
+
+    function updateAmbienceButton() {
+      const ui = t();
+      const muted = ambience.isMuted();
+      ambienceBtn.textContent = muted ? ui.ambienceOff : ui.ambienceOn;
+      ambienceBtn.setAttribute("aria-pressed", String(!muted));
+      ambienceBtn.className = muted ? "badge llm-off" : "badge";
+    }
+
+    ambienceBtn.addEventListener("click", () => {
+      ambience.toggleMute();
+      updateAmbienceButton();
+    });
+
     async function playAudioBlob(blob) {
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       currentAudio = audio;
+      ambience.setDucking(true);
       await new Promise((resolve, reject) => {
-        audio.onended = () => { URL.revokeObjectURL(url); currentAudio = null; resolve(); };
-        audio.onerror = (e) => { URL.revokeObjectURL(url); currentAudio = null; reject(e); };
-        audio.play().catch(reject);
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          currentAudio = null;
+          ambience.setDucking(false);
+          resolve();
+        };
+        audio.onerror = (e) => {
+          URL.revokeObjectURL(url);
+          currentAudio = null;
+          ambience.setDucking(false);
+          reject(e);
+        };
+        audio.play().catch((err) => {
+          ambience.setDucking(false);
+          reject(err);
+        });
       });
     }
 
     async function playTurnResponse(turn) {
       const runId = ++playbackRunId;
+      ambience.setPreset(turn.ambience || null);
       if (turn.language === "en" || turn.language === "es") {
         currentLanguage = turn.language;
         langSelect.value = currentLanguage;
@@ -746,6 +1033,9 @@
     function resetToStorySelect() {
       if (busy || isRecording || isTranscribing) return;
       if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      ambience.unlock();
+      ambience.setDucking(false);
+      ambience.stop();
       playbackRunId++;
       recordingEpoch++;
       sceneStarted = false;
@@ -760,6 +1050,8 @@
     async function startScene() {
       if (busy || isRecording || isTranscribing || !selectedStoryId) return;
       if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      ambience.unlock();
+      ambience.setDucking(false);
       busy = true;
       recordingEpoch++;
       setControlsEnabled(false);
@@ -873,6 +1165,7 @@
     async function startRecording() {
       if (isRecording || busy || pttBtn.disabled) return;
       isRecording = true;
+      ambience.setRecording(true);
       stopRequested = false;
       recordedBlobs = [];
       recordingTargetKey = selectedTargetKey;
@@ -883,6 +1176,7 @@
         const stream = await ensureMicStream();
         if (stopRequested) {
           isRecording = false;
+          ambience.setRecording(false);
           pttBtn.classList.remove("recording");
           updateIdlePttLabel();
           turnMeta.textContent = "Recording too short — hold the button while speaking.";
@@ -895,6 +1189,7 @@
         mediaRecorder.start();
       } catch (err) {
         isRecording = false;
+        ambience.setRecording(false);
         pttBtn.classList.remove("recording");
         updateIdlePttLabel();
         turnMeta.textContent = "Microphone error: " + err.message;
@@ -904,7 +1199,13 @@
     async function stopRecording() {
       if (!isRecording) return;
       stopRequested = true;
-      if (!mediaRecorder || mediaRecorder.state === "inactive") return;
+      if (!mediaRecorder || mediaRecorder.state === "inactive") {
+        isRecording = false;
+        ambience.setRecording(false);
+        pttBtn.classList.remove("recording");
+        updateIdlePttLabel();
+        return;
+      }
 
       isRecording = false;
       isTranscribing = true;
@@ -918,6 +1219,7 @@
           mediaRecorder.onstop = resolve;
           mediaRecorder.stop();
         });
+        ambience.setRecording(false);
         if (epoch !== recordingEpoch) return;
 
         const rawBlob = new Blob(recordedBlobs, { type: mediaRecorder.mimeType || "audio/webm" });
@@ -960,6 +1262,7 @@
 
         await submitPlayerText(transcript, recordingTargetKey);
       } catch (err) {
+        ambience.setRecording(false);
         if (epoch !== recordingEpoch) return;
         turnMeta.textContent = "Request failed: " + err.message;
         setControlsEnabled(true);

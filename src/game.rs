@@ -49,6 +49,8 @@ pub struct TurnResponse {
     pub addressed_character_id: Option<String>,
     pub available_targets: Vec<TargetOption>,
     pub default_target: Speaker,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ambience: Option<String>,
     pub segments: Vec<SpeechSegment>,
 }
 
@@ -58,6 +60,7 @@ pub struct GameSession {
     scene: Scene,
     status: GameStatus,
     ending_id: Option<String>,
+    current_ambience: Option<String>,
     turn_count: u32,
     redirect_idx: usize,
     present_characters: Vec<String>,
@@ -66,10 +69,12 @@ pub struct GameSession {
 
 impl GameSession {
     pub fn new(scene: Scene) -> Self {
+        let current_ambience = scene.ambience.clone();
         Self {
             scene,
             status: GameStatus::Active,
             ending_id: None,
+            current_ambience,
             turn_count: 0,
             redirect_idx: 0,
             present_characters: Vec::new(),
@@ -165,6 +170,7 @@ impl GameSession {
     pub fn start(&mut self) -> TurnResponse {
         self.status = GameStatus::Active;
         self.ending_id = None;
+        self.current_ambience = self.scene.ambience.clone();
         self.turn_count = 0;
         self.redirect_idx = 0;
         self.present_characters.clear();
@@ -215,6 +221,9 @@ impl GameSession {
                 {
                     self.status = GameStatus::Ended;
                     self.ending_id = Some(choice.ending_id);
+                    if let Some(ambience) = choice.ambience {
+                        self.current_ambience = Some(ambience);
+                    }
                     self.update_presence(&choice.segments);
                     self.build_response(
                         &choice.id,
@@ -242,6 +251,15 @@ impl GameSession {
                 )
             }
             LlmAction::InWorld(segments) => {
+                let normalized = normalize_text(player_input);
+                if let Some(topic_idx) = self.matching_topic_idx(
+                    &normalized,
+                    resolved_target,
+                    resolved_char_id.as_deref(),
+                ) && let Some(ambience) = self.scene.topics[topic_idx].ambience.clone()
+                {
+                    self.current_ambience = Some(ambience);
+                }
                 self.update_presence(&segments);
                 self.build_response(
                     "in_world_llm",
@@ -319,9 +337,13 @@ impl GameSession {
         {
             let choice_id = self.scene.choices[choice_idx].id.clone();
             let ending_id = self.scene.choices[choice_idx].ending_id.clone();
+            let choice_ambience = self.scene.choices[choice_idx].ambience.clone();
             let segments = self.scene.choices[choice_idx].segments.clone();
             self.status = GameStatus::Ended;
             self.ending_id = Some(ending_id);
+            if let Some(ambience) = choice_ambience {
+                self.current_ambience = Some(ambience);
+            }
             self.update_presence(&segments);
             let res = self.build_response(
                 &choice_id,
@@ -341,29 +363,8 @@ impl GameSession {
 
         // 2. Check authored in-world Q&A topics.
         // When addressing a specific character, only consider topics where that character speaks.
-        if let Some((topic_idx, _score)) = self
-            .scene
-            .topics
-            .iter()
-            .enumerate()
-            .filter(|(_, rule)| {
-                if resolved_target != Speaker::Character {
-                    return true;
-                }
-                rule.segments.iter().any(|s| {
-                    s.speaker == Speaker::Character
-                        && (resolved_char_id.is_none()
-                            || s.character_id.as_deref() == resolved_char_id.as_deref()
-                            || (s.character_id.is_none()
-                                && self.scene.default_character_id()
-                                    == resolved_char_id.as_deref()))
-                })
-            })
-            .filter_map(|(idx, rule)| {
-                let score = match_score(&normalized, &rule.keywords);
-                (score > 0).then_some((idx, score))
-            })
-            .max_by_key(|(_, score)| *score)
+        if let Some(topic_idx) =
+            self.matching_topic_idx(&normalized, resolved_target, resolved_char_id.as_deref())
         {
             let topic_id = self.scene.topics[topic_idx].id.clone();
             let raw_segments = self.scene.topics[topic_idx].segments.clone();
@@ -400,6 +401,9 @@ impl GameSession {
             } else {
                 raw_segments
             };
+            if let Some(ambience) = self.scene.topics[topic_idx].ambience.clone() {
+                self.current_ambience = Some(ambience);
+            }
             self.update_presence(&segments);
             let res = self.build_response(
                 &topic_id,
@@ -430,6 +434,39 @@ impl GameSession {
             &res.segments,
         );
         res
+    }
+
+    fn matching_topic_idx(
+        &self,
+        normalized: &str,
+        target: Speaker,
+        character_id: Option<&str>,
+    ) -> Option<usize> {
+        if normalized.is_empty() {
+            return None;
+        }
+        self.scene
+            .topics
+            .iter()
+            .enumerate()
+            .filter(|(_, rule)| {
+                if target != Speaker::Character {
+                    return true;
+                }
+                rule.segments.iter().any(|s| {
+                    s.speaker == Speaker::Character
+                        && (character_id.is_none()
+                            || s.character_id.as_deref() == character_id
+                            || (s.character_id.is_none()
+                                && self.scene.default_character_id() == character_id))
+                })
+            })
+            .filter_map(|(idx, rule)| {
+                let score = match_score(normalized, &rule.keywords);
+                (score > 0).then_some((idx, score))
+            })
+            .max_by_key(|(_, score)| *score)
+            .map(|(idx, _)| idx)
     }
 
     fn record_history(
@@ -571,6 +608,7 @@ impl GameSession {
             addressed_character_id,
             available_targets: self.available_targets(),
             default_target,
+            ambience: self.current_ambience.clone(),
             segments,
         }
     }
@@ -810,5 +848,46 @@ mod tests {
             assert_eq!(clara_why.matched_intent, "technician_secret");
             assert_eq!(clara_why.segments[0].speaker_name, "Clara");
         }
+    }
+
+    #[test]
+    fn ambience_transitions_follow_scene_topics_and_choices() {
+        let scene = Scene::load_story("relay-nine", "en").unwrap();
+        let mut session = GameSession::new(scene);
+
+        let intro = session.start();
+        assert_eq!(intro.ambience.as_deref(), Some("storm_coast"));
+
+        let storm = session.handle_turn("What is happening with the storm?");
+        assert_eq!(storm.ambience.as_deref(), Some("storm_squall"));
+
+        // Off-topic redirect preserves the active ambience.
+        let redirect = session.handle_turn("What is the capital of France?");
+        assert_eq!(redirect.matched_intent, "off_topic_redirect");
+        assert_eq!(redirect.ambience.as_deref(), Some("storm_squall"));
+
+        let ending = session.handle_turn("I override the panel and bypass the lock.");
+        assert_eq!(ending.status, GameStatus::Ended);
+        assert_eq!(ending.ambience.as_deref(), Some("alarm_tension"));
+    }
+
+    #[test]
+    fn llm_in_world_turn_updates_topic_ambience() {
+        let scene = Scene::load_story("relay-nine", "en").unwrap();
+        let mut session = GameSession::new(scene);
+        session.start();
+
+        let reply = session.apply_llm_action_addressed(
+            "How bad is the storm outside?",
+            Some(Speaker::Narrator),
+            None,
+            LlmAction::InWorld(vec![ScriptSegment {
+                speaker: Speaker::Narrator,
+                character_id: None,
+                text: "The squall is closing in fast.".to_string(),
+            }]),
+        );
+        assert_eq!(reply.matched_intent, "in_world_llm");
+        assert_eq!(reply.ambience.as_deref(), Some("storm_squall"));
     }
 }

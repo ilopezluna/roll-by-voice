@@ -72,8 +72,20 @@ generate_voice() {
   local instruct="$4"
   local lang_name="$5"
   local lang_code="$6"
-  local tmp_path="${out_path}.tmp"
   local spec_file="${out_path}.sha256"
+  local lock_dir="${out_path}.lock"
+  local tmp_path=""
+  local spec_tmp=""
+
+  cleanup_voice() {
+    rm -f "$tmp_path" "$spec_tmp"
+    rmdir "$lock_dir" 2>/dev/null || true
+  }
+
+  while ! mkdir "$lock_dir" 2>/dev/null; do
+    sleep 0.2
+  done
+  trap cleanup_voice EXIT INT TERM
 
   local payload
   payload="$(python3 -c '
@@ -93,8 +105,13 @@ print(json.dumps({
 
   if [ -s "$out_path" ] && [ "${FORCE:-0}" != "1" ] && [ -f "$spec_file" ] && [ "$(cat "$spec_file")" = "$spec_hash" ]; then
     echo "==> Skipping '${name}' (${lang_code}) -> ${out_path} already matches current prompt (set FORCE=1 to overwrite)"
+    cleanup_voice
+    trap - EXIT INT TERM
     return 0
   fi
+
+  tmp_path="$(mktemp "${out_path}.tmp.XXXXXX")"
+  spec_tmp="$(mktemp "${spec_file}.tmp.XXXXXX")"
 
   echo "==> Generating reference voice '${name}' (${lang_code}) -> ${out_path}"
   echo "    Model: ${MLX_DESIGN_MODEL}"
@@ -108,21 +125,23 @@ print(json.dumps({
   if [ "$http_code" -lt 200 ] || [ "$http_code" -ge 300 ]; then
     echo "Error: mlx-audio returned HTTP ${http_code}:" >&2
     cat "$tmp_path" >&2
-    rm -f "$tmp_path"
     exit 1
   fi
 
   if [ "$(head -c 4 "$tmp_path" | tr -d '\0')" != "RIFF" ]; then
     echo "Error: response was not a valid WAV file:" >&2
     head -c 300 "$tmp_path" >&2
-    rm -f "$tmp_path"
     exit 1
   fi
 
   rm -f "$spec_file"
   mv "$tmp_path" "$out_path"
-  printf '%s\n' "$spec_hash" > "${spec_file}.tmp"
-  mv "${spec_file}.tmp" "$spec_file"
+  tmp_path=""
+  printf '%s\n' "$spec_hash" > "$spec_tmp"
+  mv "$spec_tmp" "$spec_file"
+  spec_tmp=""
+  cleanup_voice
+  trap - EXIT INT TERM
   echo "    Saved ${out_path} ($(wc -c < "$out_path" | tr -d ' ') bytes)"
 
   if [ "${NO_PLAY:-0}" != "1" ] && command -v afplay >/dev/null 2>&1; then

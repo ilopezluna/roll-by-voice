@@ -655,7 +655,7 @@ async fn game_start_and_audio_endpoints_support_en_and_es_switching() {
             "/v1/audio/speech",
             post(|Json(payload): Json<Value>| async move {
                 assert_eq!(payload["language"], "Spanish");
-                assert_eq!(payload["lang_code"], "es");
+                assert_eq!(payload["lang_code"], "Spanish");
                 ([(header::CONTENT_TYPE, "audio/wav")], minimal_wav())
             }),
         );
@@ -790,7 +790,7 @@ async fn llm_turn_strips_speaker_tags_before_tts_receives_text() {
                     );
                     assert_eq!(payload["ref_audio"], expected_ref);
                     assert_eq!(payload["language"], "Spanish");
-                    assert_eq!(payload["lang_code"], "es");
+                    assert_eq!(payload["lang_code"], "Spanish");
                     ([(header::CONTENT_TYPE, "audio/wav")], minimal_wav())
                 }
             }),

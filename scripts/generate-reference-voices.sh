@@ -45,16 +45,16 @@ EN_CALLER_TEXT="Please, don't hang up. Tonight is the last time anyone will ever
 EN_CALLER_INSTRUCT="${MLX_CALLER_DESIGN_INSTRUCT:-Urgent, emotional, restrained American female voice in her 30s, late-night phone caller trying not to break down.}"
 
 ES_NARRATOR_TEXT="La bruma salina barre el espigón de hormigón, mientras una baliza ámbar parpadea sobre la esclusa cerrada del Repetidor Nueve."
-ES_NARRATOR_INSTRUCT="${MLX_ES_NARRATOR_DESIGN_INSTRUCT:-Voz masculina española nativa de unos 45 años, grave, serena y cinematográfica, narración pausada y dicción castellana clara y natural.}"
+ES_NARRATOR_INSTRUCT="${MLX_ES_NARRATOR_DESIGN_INSTRUCT:-Deep, calm, gravelly native European Spanish male voice from Spain in his late 40s, authentic Castilian Spanish accent, speaking fluent Spanish in a slow cinematic post-apocalyptic storytelling tone with clear articulation.}"
 
 ES_MAREN_TEXT="Aquí guardia del Muelle Tres. Mantén las manos donde la cámara pueda verlas y dime qué buscas."
-ES_MAREN_INSTRUCT="${MLX_ES_MAREN_DESIGN_INSTRUCT:-Voz femenina española nativa de unos 30 años, firme, tensa y en guardia, tono autoritario de ingeniera de guardia, dicción castellana clara.}"
+ES_MAREN_INSTRUCT="${MLX_ES_MAREN_DESIGN_INSTRUCT:-Firm, tense, guarded native European Spanish female voice from Spain in her 30s, authentic Castilian Spanish accent, speaking fluent Spanish with a sharp, crisp, authoritative watch engineer tone.}"
 
 ES_TECH_TEXT="Nos quedan diez minutos en antena. Deja el archivo en paz y lee la despedida de una vez."
-ES_TECH_INSTRUCT="${MLX_ES_TECH_DESIGN_INSTRUCT:-Voz femenina española nativa de unos 48 años, tensa, contenida y cauta, tono bajo de técnica de sonido veterana, dicción castellana clara.}"
+ES_TECH_INSTRUCT="${MLX_ES_TECH_DESIGN_INSTRUCT:-Tense, hushed, guarded native European Spanish female voice from Spain in her late 40s, authentic Castilian Spanish accent, speaking fluent Spanish in the cautious low tone of a veteran sound engineer.}"
 
 ES_CALLER_TEXT="Por favor, no cuelgues. Esta noche es la última oportunidad de encontrar esa cinta."
-ES_CALLER_INSTRUCT="${MLX_ES_CALLER_DESIGN_INSTRUCT:-Voz femenina española nativa de unos 32 años, urgente, emotiva y contenida al teléfono de madrugada, dicción castellana clara.}"
+ES_CALLER_INSTRUCT="${MLX_ES_CALLER_DESIGN_INSTRUCT:-Urgent, emotional, restrained native European Spanish female voice from Spain in her early 30s, authentic Castilian Spanish accent, speaking fluent Spanish like a late-night phone caller trying not to break down.}"
 
 mkdir -p voices voices/es voices/last-broadcast voices/es/last-broadcast
 
@@ -89,7 +89,7 @@ print(json.dumps({
     "input": sys.argv[2],
     "response_format": "wav",
     "language": sys.argv[4],
-    "lang_code": sys.argv[5],
+    "lang_code": sys.argv[4],
     "instruct": sys.argv[3],
 }))
 ' "$MLX_DESIGN_MODEL" "$text" "$instruct" "$lang_name" "$lang_code")"

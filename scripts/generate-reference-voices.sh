@@ -85,7 +85,9 @@ generate_voice() {
   while ! mkdir "$lock_dir" 2>/dev/null; do
     sleep 0.2
   done
-  trap cleanup_voice EXIT INT TERM
+  trap cleanup_voice EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
 
   local payload
   payload="$(python3 -c '

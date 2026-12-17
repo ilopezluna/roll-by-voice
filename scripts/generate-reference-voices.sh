@@ -72,14 +72,7 @@ generate_voice() {
   local lang_name="$5"
   local lang_code="$6"
   local tmp_path="${out_path}.tmp"
-
-  if [ -s "$out_path" ] && [ "${FORCE:-0}" != "1" ]; then
-    echo "==> Skipping '${name}' (${lang_code}) -> ${out_path} already exists (set FORCE=1 to overwrite)"
-    return 0
-  fi
-
-  echo "==> Generating reference voice '${name}' (${lang_code}) -> ${out_path}"
-  echo "    Model: ${MLX_DESIGN_MODEL}"
+  local spec_file="${out_path}.sha256"
 
   local payload
   payload="$(python3 -c '
@@ -91,8 +84,19 @@ print(json.dumps({
     "language": sys.argv[4],
     "lang_code": sys.argv[4],
     "instruct": sys.argv[3],
-}))
+}, sort_keys=True))
 ' "$MLX_DESIGN_MODEL" "$text" "$instruct" "$lang_name" "$lang_code")"
+
+  local spec_hash
+  spec_hash="$(printf '%s' "$payload" | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')"
+
+  if [ -s "$out_path" ] && [ "${FORCE:-0}" != "1" ] && [ -f "$spec_file" ] && [ "$(cat "$spec_file")" = "$spec_hash" ]; then
+    echo "==> Skipping '${name}' (${lang_code}) -> ${out_path} already matches current prompt (set FORCE=1 to overwrite)"
+    return 0
+  fi
+
+  echo "==> Generating reference voice '${name}' (${lang_code}) -> ${out_path}"
+  echo "    Model: ${MLX_DESIGN_MODEL}"
 
   local http_code
   http_code="$(curl -sS -o "$tmp_path" -w "%{http_code}" \
@@ -115,6 +119,7 @@ print(json.dumps({
   fi
 
   mv "$tmp_path" "$out_path"
+  printf '%s\n' "$spec_hash" > "$spec_file"
   echo "    Saved ${out_path} ($(wc -c < "$out_path" | tr -d ' ') bytes)"
 
   if [ "${NO_PLAY:-0}" != "1" ] && command -v afplay >/dev/null 2>&1; then

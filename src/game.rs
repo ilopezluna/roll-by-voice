@@ -299,9 +299,22 @@ impl GameSession {
         if self.status == GameStatus::Ended {
             return None;
         }
+        // An utterance that *asks* about a choice may mention its keywords without
+        // committing (e.g. "¿Qué significa el código Cuatro-Siete?"); leave those to
+        // the interpreter instead of ending the scene on keyword overlap alone.
+        if player_input.contains('?') {
+            return None;
+        }
         let normalized = normalize_text(player_input);
         let (choice_idx, score) = self.matching_choice_idx(&normalized)?;
         if score < DECISIVE_COMMIT_MIN_SCORE {
+            return None;
+        }
+        // Tied top scores mean the utterance weighs two endings; that is ambiguous,
+        // so the interpreter decides rather than an arbitrary max_by_key pick.
+        if self.scene.choices.iter().enumerate().any(|(idx, rule)| {
+            idx != choice_idx && match_score(&normalized, &rule.keywords) == score
+        }) {
             return None;
         }
         let (resolved_target, resolved_char_id) =
@@ -967,6 +980,19 @@ mod tests {
                 .is_none()
         );
 
+        assert!(
+            session
+                .try_decisive_commit("What does the code Four-Seven mean?", None, None)
+                .is_none()
+        );
+
+        // Tied top-scoring choices are ambiguous; the interpreter decides.
+        assert!(
+            session
+                .try_decisive_commit("talk to maren or rig the box", None, None)
+                .is_none()
+        );
+
         let committed = session
             .try_decisive_commit("I show the key and call out code Four-Seven", None, None)
             .expect("explicit commit must short-circuit the LLM");
@@ -986,6 +1012,11 @@ mod tests {
         es.start();
         assert!(
             es.try_decisive_commit("¿Cómo puedo convencer a Maren?", None, None)
+                .is_none()
+        );
+        // Questions that mention strong keywords still go to the interpreter.
+        assert!(
+            es.try_decisive_commit("¿Qué significa el código Cuatro-Siete?", None, None)
                 .is_none()
         );
         let es_commit = es

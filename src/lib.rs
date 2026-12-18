@@ -289,6 +289,21 @@ async fn game_turn(
     State(state): State<Arc<AppState>>,
     Json(req): Json<TurnRequest>,
 ) -> Result<Json<TurnResponse>, StatusCode> {
+    // Explicit decisive commits play their authored ending deterministically,
+    // even when a (small) local LLM would misclassify them.
+    if state.config.llm.enabled {
+        let mut state_guard = state.session.lock().expect("game session lock poisoned");
+        if state_guard.game.status() != GameStatus::Ended
+            && let Some(res) = state_guard.game.try_decisive_commit(
+                &req.text,
+                req.target,
+                req.target_character_id.as_deref(),
+            )
+        {
+            return Ok(Json(res));
+        }
+    }
+
     let (generation, snapshot) = {
         let state_guard = state.session.lock().expect("game session lock poisoned");
         let snap = if state_guard.game.status() == GameStatus::Ended {

@@ -6,6 +6,12 @@ use crate::scene::{Scene, ScriptSegment, normalize_text};
 
 const MAX_HISTORY_MESSAGES: usize = 12;
 
+/// Minimum deterministic match score required to treat an utterance as an
+/// explicit decisive choice (ending the scene) *before* consulting the LLM:
+/// one multi-word authored phrase or two distinct keyword hits. Weak single-word
+/// matches (e.g. "convencer" in a question) stay with the LLM interpreter.
+pub(crate) const DECISIVE_COMMIT_MIN_SCORE: usize = 4;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GameStatus {
@@ -280,6 +286,36 @@ impl GameSession {
         response
     }
 
+    /// Deterministically commit to a scripted ending when the utterance strongly
+    /// matches an authored decisive choice. Runs *before* the LLM so small local
+    /// models cannot miss an explicit commit. Returns None when the utterance
+    /// has no strong commit (the turn flows to the interpreter instead).
+    pub fn try_decisive_commit(
+        &mut self,
+        player_input: &str,
+        target: Option<Speaker>,
+        target_character_id: Option<&str>,
+    ) -> Option<TurnResponse> {
+        if self.status == GameStatus::Ended {
+            return None;
+        }
+        let normalized = normalize_text(player_input);
+        let (choice_idx, score) = self.matching_choice_idx(&normalized)?;
+        if score < DECISIVE_COMMIT_MIN_SCORE {
+            return None;
+        }
+        let (resolved_target, resolved_char_id) =
+            self.resolve_target_ref(target, target_character_id);
+        self.turn_count += 1;
+        Some(self.apply_choice(
+            choice_idx,
+            player_input,
+            resolved_target,
+            resolved_char_id,
+            "keyword_commit",
+        ))
+    }
+
     /// Process one player utterance using the deterministic keyword engine.
     pub fn handle_turn(&mut self, player_input: &str) -> TurnResponse {
         self.handle_turn_with_target(player_input, None)
@@ -324,41 +360,14 @@ impl GameSession {
         }
 
         // 1. Check decisive scene choices first (actions that resolve the scene).
-        if let Some((choice_idx, _score)) = self
-            .scene
-            .choices
-            .iter()
-            .enumerate()
-            .filter_map(|(idx, rule)| {
-                let score = match_score(&normalized, &rule.keywords);
-                (score > 0).then_some((idx, score))
-            })
-            .max_by_key(|(_, score)| *score)
-        {
-            let choice_id = self.scene.choices[choice_idx].id.clone();
-            let ending_id = self.scene.choices[choice_idx].ending_id.clone();
-            let choice_ambience = self.scene.choices[choice_idx].ambience.clone();
-            let segments = self.scene.choices[choice_idx].segments.clone();
-            self.status = GameStatus::Ended;
-            self.ending_id = Some(ending_id);
-            if let Some(ambience) = choice_ambience {
-                self.current_ambience = Some(ambience);
-            }
-            self.update_presence(&segments);
-            let res = self.build_response(
-                &choice_id,
-                "keyword_fallback",
-                Some(resolved_target),
-                resolved_char_id.clone(),
-                &segments,
-            );
-            self.record_history(
+        if let Some((choice_idx, _score)) = self.matching_choice_idx(&normalized) {
+            return self.apply_choice(
+                choice_idx,
                 player_input,
                 resolved_target,
-                resolved_char_id.as_deref(),
-                &res.segments,
+                resolved_char_id.clone(),
+                "keyword_fallback",
             );
-            return res;
         }
 
         // 2. Check authored in-world Q&A topics.
@@ -426,6 +435,55 @@ impl GameSession {
             resolved_target,
             resolved_char_id.as_deref(),
             "keyword_fallback",
+        );
+        self.record_history(
+            player_input,
+            resolved_target,
+            resolved_char_id.as_deref(),
+            &res.segments,
+        );
+        res
+    }
+
+    /// Best deterministic-choice match as (choice_idx, score), if any keyword hit.
+    fn matching_choice_idx(&self, normalized: &str) -> Option<(usize, usize)> {
+        self.scene
+            .choices
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, rule)| {
+                let score = match_score(normalized, &rule.keywords);
+                (score > 0).then_some((idx, score))
+            })
+            .max_by_key(|(_, score)| *score)
+    }
+
+    /// Play the scripted ending of the choice at `choice_idx`, update scene state
+    /// and record the turn history. `interpreter` marks which path decided it.
+    fn apply_choice(
+        &mut self,
+        choice_idx: usize,
+        player_input: &str,
+        resolved_target: Speaker,
+        resolved_char_id: Option<String>,
+        interpreter: &'static str,
+    ) -> TurnResponse {
+        let choice_id = self.scene.choices[choice_idx].id.clone();
+        let ending_id = self.scene.choices[choice_idx].ending_id.clone();
+        let choice_ambience = self.scene.choices[choice_idx].ambience.clone();
+        let segments = self.scene.choices[choice_idx].segments.clone();
+        self.status = GameStatus::Ended;
+        self.ending_id = Some(ending_id);
+        if let Some(ambience) = choice_ambience {
+            self.current_ambience = Some(ambience);
+        }
+        self.update_presence(&segments);
+        let res = self.build_response(
+            &choice_id,
+            interpreter,
+            Some(resolved_target),
+            resolved_char_id.clone(),
+            &segments,
         );
         self.record_history(
             player_input,
@@ -889,5 +947,55 @@ mod tests {
         );
         assert_eq!(reply.matched_intent, "in_world_llm");
         assert_eq!(reply.ambience.as_deref(), Some("storm_squall"));
+    }
+
+    #[test]
+    fn explicit_decisive_commits_short_circuit_but_weak_matches_do_not() {
+        let scene = Scene::load_story("relay-nine", "en").unwrap();
+        let mut session = GameSession::new(scene);
+        session.start();
+
+        // Weak single-keyword phrasing stays a question (LLM/fallback territory).
+        assert!(
+            session
+                .try_decisive_commit("How can I convince Maren to open the gate?", None, None)
+                .is_none()
+        );
+        assert!(
+            session
+                .try_decisive_commit("Who are you?", None, None)
+                .is_none()
+        );
+
+        let committed = session
+            .try_decisive_commit("I show the key and call out code Four-Seven", None, None)
+            .expect("explicit commit must short-circuit the LLM");
+        assert_eq!(committed.status, GameStatus::Ended);
+        assert_eq!(committed.ending_id.as_deref(), Some("access_granted"));
+        assert_eq!(committed.interpreter, "keyword_commit");
+
+        // Once ended, nothing further commits.
+        assert!(
+            session
+                .try_decisive_commit("I show the key and call out code Four-Seven", None, None)
+                .is_none()
+        );
+
+        // Spanish scene: the key + Cuatro-Siete utterance commits, questions do not.
+        let mut es = GameSession::new(Scene::load_for_language("es").unwrap());
+        es.start();
+        assert!(
+            es.try_decisive_commit("¿Cómo puedo convencer a Maren?", None, None)
+                .is_none()
+        );
+        let es_commit = es
+            .try_decisive_commit(
+                "Aquí tienes la llave de latón del botero, el código Cuatro-Siete. Compruébalo y ábreme.",
+                None,
+                None,
+            )
+            .expect("explicit spanish commit");
+        assert_eq!(es_commit.status, GameStatus::Ended);
+        assert_eq!(es_commit.ending_id.as_deref(), Some("access_granted"));
     }
 }

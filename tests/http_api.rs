@@ -590,6 +590,73 @@ async fn game_turn_uses_local_llm_and_enforces_scripted_endings() {
 }
 
 #[tokio::test]
+async fn decisive_commit_ends_scene_even_when_llm_misses_the_choice() {
+    use axum::routing::{get, post};
+    use axum::{Json, Router};
+    use serde_json::json;
+    use tokio::net::TcpListener;
+
+    // Simulates a small model that never returns "choose" (qwen3-style misclassification).
+    let mock_llm = Router::new()
+        .route("/v1/models", get(|| async { StatusCode::OK }))
+        .route(
+            "/v1/chat/completions",
+            post(|| async {
+                Json(json!({
+                    "choices": [{ "message": { "content": r#"{"action":"in_world","choice_id":null,"segments":[{"speaker":"character","text":"Tell me more about that key."}]}"# } }]
+                }))
+            }),
+        );
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(listener, mock_llm).await.unwrap();
+    });
+
+    let dir = TempDir::new().unwrap();
+    let mut cfg = mock_config(&dir);
+    cfg.language = "en".to_string();
+    cfg.llm = LocalLlmConfig {
+        enabled: true,
+        base_url: format!("http://{addr}/v1"),
+        model: "mock-llm".to_string(),
+    };
+    let app = build_router(cfg);
+
+    let _ = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/game/start")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    let res = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/game/turn")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    r#"{"text":"I show the key and give her code Four Seven","target":"character"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let body: Value =
+        serde_json::from_slice(&res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(body["status"], "ended");
+    assert_eq!(body["ending_id"], "access_granted");
+    assert_eq!(body["interpreter"], "keyword_commit");
+}
+
+#[tokio::test]
 async fn speak_caches_identical_requests() {
     use axum::Router;
     use axum::routing::{get, post};

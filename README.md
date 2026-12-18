@@ -29,7 +29,7 @@ An AI-powered, local-first, zero-cost voice-driven audio RPG built in Rust. Play
    - Choose a story and select **English** or **Español**, then start the scene. Hold the push-to-talk button (or Spacebar), speak in the selected language, and release to check transcription.
 
 ### Local LLM Turn Interpreter (Enabled by Default)
-By default (`LLM_ENABLED=true`), `audio-rpg` connects to a local OpenAI-compatible LLM (`http://127.0.0.1:11434/v1`, model `gemma3:4b` via Ollama) to drive natural conversation with either the **Narrator** or the active **Character** (e.g. Maren) while keeping the authored scene facts and endings strictly enforced in Rust. If no local LLM is running, it automatically falls back to deterministic keyword matching.
+By default (`LLM_ENABLED=true`), `audio-rpg` connects to a local OpenAI-compatible LLM (`http://127.0.0.1:11434/v1`, model `gemma3:4b` via Ollama) to drive natural conversation with either the **Narrator** or the active **Character** (e.g. Maren) while keeping the authored scene facts and endings strictly enforced in Rust. If no local LLM is running, it automatically falls back to deterministic keyword matching. Explicit decisive commits are matched deterministically *before* the LLM: when an utterance strongly matches an authored choice's keywords (`DECISIVE_COMMIT_MIN_SCORE` in `src/game.rs`), the scripted ending plays regardless of the LLM's answer — so small local models that misclassify a commit still reach the endings.
 
 Start the local LLM with:
 ```sh
